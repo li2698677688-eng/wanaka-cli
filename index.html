@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Wanaka CLI — 将你的游戏接入 Wanaka，用 Wanaka 发布你的游戏</title>
-  <meta name="description" content="Wanaka Game Agent CLI：通过 Agent 安装或手动安装 CLI，浏览游戏模板与 2D/3D 资产库，查询实时引擎规范，并一键部署项目到 Wanaka Studio。" />
+  <title>Wanaka — 将你的游戏连接到 Wanaka，通过 Wanaka 发布你的游戏</title>
+  <meta name="description" content="将 HTML5 游戏连接到 Wanaka：选择 AI Agent、本地文件或游戏链接接入，试玩预览并发布分享你的作品。" />
   <link rel="icon" type="image/png" href="./assets/wana-hero-mascot.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -82,8 +82,8 @@
         </button>
 
         <h1 id="cli-title">
-          <span class="hero-title-line" data-i18n="hero.title1">将你的游戏接入Wanaka</span>
-          <span class="hero-title-line" data-i18n="hero.title2">用Wanaka发布你的游戏</span>
+          <span class="hero-title-line" data-i18n="hero.title1">将你的游戏连接到 Wanaka</span>
+          <span class="hero-title-line" data-i18n="hero.title2">通过 Wanaka 发布你的游戏</span>
         </h1>
 
         <div class="cli-installer" id="install">
@@ -312,7 +312,7 @@
 
       <!-- ==================== 3. Agent Logo Marquee ==================== -->
       <section class="cli-agents" aria-label="支持的 Agent">
-        <h2 data-i18n="agents.title">和你常用的 Agent 一起工作</h2>
+        <h2 data-i18n="agents.title">与你最常使用的 Agent 协作</h2>
         <div class="logo-loop">
           <div class="logo-loop-track">
             <ul class="logo-loop-list">
@@ -342,86 +342,139 @@
     </div>
 
     <main>
-      <!-- ==================== 4. Capabilities Section (Real Wanaka CLI Capabilities) ==================== -->
+      <!-- ==================== 4. Capabilities Section (Figma 53140:162383) ==================== -->
       <section class="cli-section cli-section-caps" aria-labelledby="cli-capabilities">
         <div class="section-heading">
-          <h2 id="cli-capabilities" data-i18n="caps.title">从终端到可玩的游戏</h2>
+          <h2 id="cli-capabilities" data-i18n="caps.title">在 Wanaka 发布你的游戏</h2>
         </div>
 
         <div class="capabilities-grid">
           <article class="capability-card">
-            <img class="capability-icon" src="./assets/cap-account.svg" alt="" width="80" height="81" aria-hidden="true" />
-            <h3 data-i18n="caps.c1.title">模板与资产库</h3>
-            <p data-i18n="caps.c1.desc">搜索并复用现成游戏模板，直接获取 2D 精灵、3D 模型与音频等即用资产，不必从零开始。</p>
-            <code>wanaka templates search · assets search</code>
+            <img class="capability-icon" src="./assets/card-connect-game.png" alt="" width="112" height="112" loading="lazy" aria-hidden="true" />
+            <h3 data-i18n="caps.c1.title">接入已有游戏</h3>
+            <p data-i18n="caps.c1.desc">将 HTML5 游戏带到 Wanaka。已有游戏可以从本地文件或链接开始，AI 协作者也可辅助接入。</p>
+            <span class="card-footer-tag" data-i18n="caps.c1.tag">面向游戏开发者</span>
           </article>
 
           <article class="capability-card">
-            <img class="capability-icon" src="./assets/cap-asset.svg" alt="" width="80" height="81" aria-hidden="true" />
-            <h3 data-i18n="caps.c2.title">实时引擎规范</h3>
-            <p data-i18n="caps.c2.desc">实时查询 Wanaka 引擎的行为、对象、特效、品类配方与脚本 API，让 Agent 写对每一行逻辑。</p>
-            <code>wanaka engine --help</code>
+            <img class="capability-icon" src="./assets/card-player-play.png" alt="" width="112" height="112" loading="lazy" aria-hidden="true" />
+            <h3 data-i18n="caps.c2.title">让玩家试玩</h3>
+            <p data-i18n="caps.c2.desc">为游戏添加封面，创建可分享的游戏动态，让玩家进入游戏体验。</p>
+            <span class="card-footer-tag" data-i18n="caps.c2.tag">发布与分享</span>
           </article>
 
           <article class="capability-card">
-            <img class="capability-icon" src="./assets/cap-post.svg" alt="" width="80" height="81" aria-hidden="true" />
-            <h3 data-i18n="caps.c3.title">云端项目与发布</h3>
-            <p data-i18n="caps.c3.desc">创建或克隆云端项目，推送本地变更，一键在 Wanaka Studio 打开调试或生成可分享的试玩链接。</p>
-            <code>wanaka project --help</code>
+            <img class="capability-icon" src="./assets/card-keep-updating.png" alt="" width="112" height="112" loading="lazy" aria-hidden="true" />
+            <h3 data-i18n="caps.c3.title">持续完善作品</h3>
+            <p data-i18n="caps.c3.desc">修改游戏后更新原有动态，让分享入口继续指向同一款游戏。</p>
+            <span class="card-footer-tag" data-i18n="caps.c3.tag">版本更新</span>
           </article>
         </div>
       </section>
 
-      <!-- ==================== 5. Workflow Section (Real Wanaka CLI Workflow) ==================== -->
+      <!-- ==================== 5. Connection Methods Section (Figma 53151:1516) ==================== -->
+      <section class="cli-section cli-section-methods" aria-labelledby="cli-methods">
+        <div class="section-heading">
+          <h2 id="cli-methods" data-i18n="methods.title">选择适合你的接入方式</h2>
+        </div>
+
+        <div class="capabilities-grid">
+          <button type="button" class="capability-card method-card" data-jump-method="agent">
+            <img class="capability-icon" src="./assets/card-method-agent.png" alt="" width="112" height="112" loading="lazy" aria-hidden="true" />
+            <h3 data-i18n="methods.m1.title">AI Agent</h3>
+            <p data-i18n="methods.m1.desc">让协作者按页面指引连接账户并准备游戏。适合使用 AI 工具制作或维护项目的开发者。</p>
+            <span class="card-footer-tag method-card-tag"><span data-i18n="methods.m1.tag">通过 Agent 接入</span><span class="method-arrow" aria-hidden="true">↗</span></span>
+          </button>
+
+          <button type="button" class="capability-card method-card" data-jump-method="upload">
+            <img class="capability-icon" src="./assets/card-method-local.png" alt="" width="112" height="112" loading="lazy" aria-hidden="true" />
+            <h3 data-i18n="methods.m2.title">本地文件</h3>
+            <p data-i18n="methods.m2.desc">游戏已保存在电脑上时，选择上传本地文件，准备游戏内容与封面。</p>
+            <span class="card-footer-tag method-card-tag"><span data-i18n="methods.m2.tag">从电脑上传</span><span class="method-arrow" aria-hidden="true">↗</span></span>
+          </button>
+
+          <button type="button" class="capability-card method-card" data-jump-method="link">
+            <img class="capability-icon" src="./assets/card-method-link.png" alt="" width="112" height="112" loading="lazy" aria-hidden="true" />
+            <h3 data-i18n="methods.m3.title">游戏链接</h3>
+            <p data-i18n="methods.m3.desc">游戏已有可访问的网址时，粘贴链接开始接入，并确认游戏能正常打开。</p>
+            <span class="card-footer-tag method-card-tag"><span data-i18n="methods.m3.tag">通过链接接入</span><span class="method-arrow" aria-hidden="true">↗</span></span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== 6. Workflow Section (Figma 53140:162412) ==================== -->
       <section class="cli-section cli-section-workflow" aria-labelledby="cli-start">
         <div class="section-heading">
-          <h2 id="cli-start" data-i18n="workflow.title">从一个想法，到一个可玩的游戏</h2>
+          <h2 id="cli-start" data-i18n="workflow.title">游戏发布流程</h2>
         </div>
 
         <div class="workflow-grid">
           <article class="workflow-step">
-            <div class="step-heading"><span class="step-num">01</span><h3 data-i18n="workflow.s1.title">登录并创建项目</h3></div>
-            <p data-i18n="workflow.s1.desc">在浏览器完成设备码授权，搜索合适模板并拉取云端项目到本地。</p>
-            <pre tabindex="0"><code>wanaka login
-wanaka templates search "platformer"
-wanaka project create ./demo --template &lt;id&gt;</code></pre>
+            <div class="step-heading"><span class="step-num">01</span><h3 data-i18n="workflow.s1.title">选择接入方式</h3></div>
+            <p data-i18n="workflow.s1.desc">根据项目位置，选择 AI Agent、本地文件或游戏链接。</p>
+            <span class="workflow-step-tag" data-i18n="workflow.s1.tag">选择入口</span>
           </article>
 
           <article class="workflow-step">
-            <div class="step-heading"><span class="step-num">02</span><h3 data-i18n="workflow.s2.title">查引擎与素材做游戏</h3></div>
-            <p data-i18n="workflow.s2.desc">让 Agent 查询最新引擎行为与脚本 API，需要素材时直接从资产库检索下载。</p>
-            <pre tabindex="0"><code>wanaka engine genres
-wanaka assets search "knight" --type 3d
-wanaka assets download &lt;assetId&gt;</code></pre>
+            <div class="step-heading"><span class="step-num">02</span><h3 data-i18n="workflow.s2.title">准备发布内容</h3></div>
+            <p data-i18n="workflow.s2.desc">准备可运行的 HTML5 游戏和封面，确认游戏支持的设备。</p>
+            <span class="workflow-step-tag" data-i18n="workflow.s2.tag">游戏文件 · 封面 · 设备</span>
           </article>
 
           <article class="workflow-step">
-            <div class="step-heading"><span class="step-num">03</span><h3 data-i18n="workflow.s3.title">部署并在 Studio 打开</h3></div>
-            <p data-i18n="workflow.s3.desc">将本地修改推送到云端项目，生成预览试玩链接或在 Wanaka Studio 实时调试。</p>
-            <pre tabindex="0"><code>wanaka project deploy ./my-game --preview
-wanaka project open &lt;projectId&gt;</code></pre>
+            <div class="step-heading"><span class="step-num">03</span><h3 data-i18n="workflow.s3.title">创建游戏动态</h3></div>
+            <p data-i18n="workflow.s3.desc">登录账户，填写游戏信息并提交，发布后分享游戏入口。</p>
+            <span class="workflow-step-tag" data-i18n="workflow.s3.tag">账户 · 创建动态 · 分享</span>
           </article>
         </div>
 
         <div class="continue-card">
           <div>
-            <h3 data-i18n="workflow.cont.title">继续打磨同一个项目</h3>
-            <p data-i18n="workflow.cont.desc">随时在任意终端或新的 Agent 会话里通过 .wanaka/project.json 或 project list 找回云端项目，克隆并继续迭代。</p>
+            <h3 data-i18n="workflow.cont.title">发布后继续更新</h3>
+            <p data-i18n="workflow.cont.desc">先在本地检查新版，再更新已有动态。保留原来的游戏入口，继续完善体验。</p>
           </div>
-          <pre tabindex="0"><code>wanaka project list
-wanaka project clone &lt;projectId&gt; ./my-game
-wanaka project deploy ./my-game</code></pre>
+          <div class="continue-flow-box" data-i18n="workflow.cont.flow">已有动态 → 检查新版 → 更新</div>
         </div>
       </section>
 
-      <!-- ==================== 6. FAQ Section (Native Exclusive Accordion) ==================== -->
+      <!-- ==================== 7. Developer Partnerships Section (Figma 53149:1501) ==================== -->
+      <section class="cli-section cli-section-partnerships" aria-labelledby="cli-partnerships">
+        <div class="section-heading">
+          <h2 id="cli-partnerships" data-i18n="partners.title">开发者合作</h2>
+        </div>
+
+        <div class="capabilities-grid">
+          <article class="capability-card">
+            <img class="capability-icon" src="./assets/card-partner-dist.png" alt="" width="112" height="112" loading="lazy" aria-hidden="true" />
+            <h3 data-i18n="partners.p1.title">发行渠道</h3>
+            <p data-i18n="partners.p1.desc">如需拓展发行渠道，可提供游戏类型、目标玩家和希望覆盖的平台，与团队讨论合作。</p>
+            <span class="card-footer-tag" data-i18n="partners.status">规划中 · 可洽谈</span>
+          </article>
+
+          <article class="capability-card">
+            <img class="capability-icon" src="./assets/card-partner-monetize.png" alt="" width="112" height="112" loading="lazy" aria-hidden="true" />
+            <h3 data-i18n="partners.p2.title">商业化</h3>
+            <p data-i18n="partners.p2.desc">如计划使用广告或游戏内购买，可沟通适合项目的变现方式与合作条件。</p>
+            <span class="card-footer-tag" data-i18n="partners.status">规划中 · 可洽谈</span>
+          </article>
+
+          <article class="capability-card">
+            <img class="capability-icon" src="./assets/card-partner-ops.png" alt="" width="112" height="112" loading="lazy" aria-hidden="true" />
+            <h3 data-i18n="partners.p3.title">数据与运营支持</h3>
+            <p data-i18n="partners.p3.desc">可就玩家数据、测试反馈和发布运营提出需求，具体支持范围由双方沟通。</p>
+            <span class="card-footer-tag" data-i18n="partners.status">规划中 · 可洽谈</span>
+          </article>
+        </div>
+      </section>
+
+      <!-- ==================== 8. FAQ Section (Figma 53140:162426) ==================== -->
       <section class="faq-section" aria-labelledby="cli-faq-title">
         <div class="faq-inner">
           <div class="faq-intro">
-            <p class="faq-eyebrow" data-i18n="faq.eyebrow">支持与说明</p>
-            <h2 id="cli-faq-title" class="faq-title" data-i18n="faq.title">你可能想知道</h2>
+            <p class="faq-eyebrow" data-i18n="faq.eyebrow">开发者支持</p>
+            <h2 id="cli-faq-title" class="faq-title" data-i18n="faq.title">常见问题</h2>
             <p class="faq-help">
-              <span data-i18n="faq.helpPrefix">需要帮助？</span><a class="faq-help-link" href="https://discord.gg/xJcKYM6vJ3" target="_blank" rel="noreferrer"><span data-i18n="faq.helpLink">加入我们的 Discord 频道</span><span class="link-ext-arrow" aria-hidden="true">↗</span></a><span data-i18n="faq.helpSuffix">提问交流。</span>
+              <span data-i18n="faq.helpPrefix">合作与接入咨询请联系</span><a class="faq-help-link" href="mailto:support@wanaka.world">support@wanaka.world</a><span data-i18n="faq.helpSuffix">。</span>
             </p>
             <img class="faq-guide" src="./assets/wana-faq-pixel-cat.png" alt="Wana FAQ 像素侦探猫" width="364" height="364" />
           </div>
@@ -430,52 +483,54 @@ wanaka project deploy ./my-game</code></pre>
             <details class="faq-item" name="wanaka-faq" open>
               <summary class="faq-question">
                 <span class="faq-question-index">01</span>
-                <span class="faq-question-text" data-i18n="faq.q1">需要额外配置 Node.js 或 MCP 服务吗？</span>
+                <span class="faq-question-text" data-i18n="faq.q1">如何连接已有游戏？</span>
                 <span class="faq-chevron" aria-hidden="true">
                   <svg viewBox="0 0 16 16"><path d="M3.5 6 8 10.5 12.5 6" /></svg>
                 </span>
               </summary>
               <div class="faq-answer-wrap">
-                <p class="faq-answer" data-i18n="faq.a1">不需要。安装脚本会下载原生 wanaka CLI 二进制并校验 SHA-256，安装后直接运行 wanaka login 完成设备码登录，无需手动配置 MCP 服务。</p>
+                <p class="faq-answer" data-i18n="faq.a1">在页面顶部选择 AI Agent、本地文件或链接。游戏在电脑上时选本地文件，已有可访问网址时选链接。</p>
               </div>
             </details>
 
             <details class="faq-item" name="wanaka-faq">
               <summary class="faq-question">
                 <span class="faq-question-index">02</span>
-                <span class="faq-question-text" data-i18n="faq.q2">Agent 怎么知道 Wanaka 引擎和 CLI 能力？</span>
+                <span class="faq-question-text" data-i18n="faq.q2">发布前需要准备什么？</span>
                 <span class="faq-chevron" aria-hidden="true">
                   <svg viewBox="0 0 16 16"><path d="M3.5 6 8 10.5 12.5 6" /></svg>
                 </span>
               </summary>
               <div class="faq-answer-wrap">
-                <p class="faq-answer" data-i18n="faq.a2">安装完成后可运行 wanaka skill install --all 为检测到的 Agent 自动配置配套 Skill；开发中可通过 wanaka engine 实时获取最新引擎 Schema，不依赖模型过时记忆。</p>
+                <p class="faq-answer" data-i18n="faq.a2">准备可运行的 HTML5 游戏、封面和游戏名称。创建动态时选择游戏支持的设备。</p>
               </div>
             </details>
 
             <details class="faq-item" name="wanaka-faq">
               <summary class="faq-question">
                 <span class="faq-question-index">03</span>
-                <span class="faq-question-text" data-i18n="faq.q3">除了 CLI，还可以怎么把游戏接入 Wanaka？</span>
+                <span class="faq-question-text" data-i18n="faq.q3">发布后可以更新游戏吗？</span>
                 <span class="faq-chevron" aria-hidden="true">
                   <svg viewBox="0 0 16 16"><path d="M3.5 6 8 10.5 12.5 6" /></svg>
                 </span>
               </summary>
               <div class="faq-answer-wrap">
-                <p class="faq-answer" data-i18n="faq.a3">除了用 wanaka project deploy 推送本地项目到 Wanaka Studio，也可以直接在顶部上传根目录包含 index.html 的 H5 ZIP 游戏包，或粘贴公开的网页试玩地址 / ZIP 直链。</p>
+                <p class="faq-answer" data-i18n="faq.a3">可以继续更新已有动态。先检查新版游戏，再更新原有动态，保留同一个游戏入口。</p>
               </div>
             </details>
 
             <details class="faq-item" name="wanaka-faq">
               <summary class="faq-question">
                 <span class="faq-question-index">04</span>
-                <span class="faq-question-text" data-i18n="faq.q4">如何升级 CLI 并同步 Skill？怎么找回已有项目？</span>
+                <span class="faq-question-text" data-i18n="faq.q4">可以洽谈发行或变现吗？</span>
                 <span class="faq-chevron" aria-hidden="true">
                   <svg viewBox="0 0 16 16"><path d="M3.5 6 8 10.5 12.5 6" /></svg>
                 </span>
               </summary>
               <div class="faq-answer-wrap">
-                <p class="faq-answer" data-i18n="faq.a4">运行 wanaka upgrade 会自动升级 CLI 并同步更新所有已安装的 Agent Skill；随时运行 wanaka project list 查看名下云端项目，并用 wanaka project open 在 Studio 中打开。</p>
+                <p class="faq-answer">
+                  <span data-i18n="faq.a4Prefix">发行渠道、变现、数据和运营支持都在规划中。请将项目情况与需求发送至</span><a class="faq-help-link faq-inline-link" href="mailto:support@wanaka.world">support@wanaka.world</a><span data-i18n="faq.a4Suffix">，具体支持范围可协商。</span>
+                </p>
               </div>
             </details>
           </div>
@@ -483,7 +538,7 @@ wanaka project deploy ./my-game</code></pre>
       </section>
     </main>
 
-    <!-- ==================== 7. Dark Monochrome Footer (#111111 + #09090B) ==================== -->
+    <!-- ==================== 9. Dark Monochrome Footer (#111111 + #09090B) ==================== -->
     <footer class="cli-footer">
       <div class="footer-main">
         <div class="footer-content">
@@ -491,10 +546,10 @@ wanaka project deploy ./my-game</code></pre>
             <a href="https://wanaka.app/" target="_blank" rel="noreferrer" aria-label="Wanaka Home">
               <img class="wanaka-logo-footer" src="./assets/wanaka-logo-header.png" alt="Wanaka" width="210" height="43" />
             </a>
-            <p class="footer-statement" data-i18n="footer.statement">与 AI 协作者一起构建可玩的游戏世界、机制、场景和角色。</p>
-            <p class="footer-tagline" data-i18n="footer.tagline">AI 原生 3D 游戏引擎、创作工具与可玩世界。</p>
+            <p class="footer-statement" data-i18n="footer.statement">与你的 AI 协作者一起打造可玩世界、游戏机制、场景和角色。</p>
+            <p class="footer-tagline" data-i18n="footer.tagline">AI 游戏世界、系统与可玩创意。</p>
             <p class="footer-contact">
-              <span class="footer-contact-label" data-i18n="footer.supportLabel">支持</span>
+              <span class="footer-contact-label" data-i18n="footer.supportLabel">Support</span>
               <a class="footer-contact-link" href="mailto:support@wanaka.world">support@wanaka.world</a>
             </p>
           </div>
@@ -508,7 +563,7 @@ wanaka project deploy ./my-game</code></pre>
                 <li><a href="https://wanaka.app/zh-CN#how" target="_blank" rel="noreferrer" data-i18n="footer.l3">AI 游戏开发</a></li>
                 <li><a href="https://wanaka.app/zh-CN#games" target="_blank" rel="noreferrer" data-i18n="footer.l4">游戏模板库</a></li>
                 <li><a href="https://wanaka.app/zh-CN#how" target="_blank" rel="noreferrer" data-i18n="footer.l5">2D / 3D 资产库</a></li>
-                <li><a href="#cli-capabilities" data-i18n="footer.l6">实时引擎规范</a></li>
+                <li><a href="#cli-capabilities" data-i18n="footer.l6">发布你的游戏</a></li>
                 <li><a href="https://wanaka.app/zh-CN#pricing" target="_blank" rel="noreferrer" data-i18n="footer.l7">方案与定价</a></li>
                 <li><a href="https://studio.wanaka.app/login" target="_blank" rel="noreferrer" data-i18n="footer.l8">登录 Studio</a></li>
               </ul>
@@ -517,9 +572,9 @@ wanaka project deploy ./my-game</code></pre>
             <section>
               <h2 class="footer-col-title" data-i18n="footer.col2">开发者指南</h2>
               <ul class="footer-links">
-                <li><a href="#install" data-i18n="footer.l10">安装 Wanaka CLI</a></li>
-                <li><a href="#cli-capabilities" data-i18n="footer.l11">核心能力概览</a></li>
-                <li><a href="#cli-start" data-i18n="footer.l12">快速开始流程</a></li>
+                <li><a href="#cli-methods" data-i18n="footer.l10">接入方式选择</a></li>
+                <li><a href="#cli-start" data-i18n="footer.l11">游戏发布流程</a></li>
+                <li><a href="#cli-partnerships" data-i18n="footer.l12">开发者合作</a></li>
                 <li><a href="#cli-faq-title" data-i18n="footer.l13">常见问题 FAQ</a></li>
               </ul>
             </section>
