@@ -1183,15 +1183,18 @@ body {
   display: flex;
   align-items: center;
   gap: 84px;
-  padding: 0 42px 0 0;
+  padding: 0 84px 0 0;
   margin: 0;
   list-style: none;
+  flex-shrink: 0;
 }
 
 .logo-loop-item {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
 }
 

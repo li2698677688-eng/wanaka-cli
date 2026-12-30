@@ -65,9 +65,8 @@ export function mountTerminalWorld(container, interactionRoot) {
   const sourceImg = new Image();
   sourceImg.decoding = 'async';
 
-  // Active concentric water ripples
+  // Active single click water ripple (strictly 1 crisp ring expanding outward)
   const ripples = [];
-  let pointerWakeCooldown = 0;
   let rafId = 0;
   let destroyed = false;
   let isVisible = true;
@@ -272,16 +271,16 @@ export function mountTerminalWorld(container, interactionRoot) {
     drawFrame(elapsed);
   }
 
-  function spawnRipple(px, py, strength = 1.0, isAmbient = false) {
-    if (ripples.length > 14) ripples.shift();
+  function spawnRipple(px, py, strength = 1.0) {
+    // Keep strictly ONE clean single water-ripple ring expanding outward at a time
+    ripples.length = 0;
     ripples.push({
       x: px,
       y: py,
       start: elapsed,
-      speed: isAmbient ? 245 : 410,
-      duration: isAmbient ? 1.45 : 2.95,
-      wavelength: isAmbient ? 34 : 44,
-      packetW: isAmbient ? 115 : 280,
+      speed: 390,
+      duration: 2.4,
+      ringWidth: 56,
       strength,
     });
   }
@@ -303,24 +302,11 @@ export function mountTerminalWorld(container, interactionRoot) {
     const y = ev.clientY - rect.top;
     if (x < 0 || x > rect.width || y < 0 || y > rect.height) return;
 
-    // Crisp radial water drop wave expanding outward
-    spawnRipple(x, y, 1.0, false);
+    // Single crisp radial water-ripple ring expanding outward
+    spawnRipple(x, y, 1.0);
     if (reducedMotion.matches || container.dataset.paused === 'true') {
-      drawFrame(elapsed + 0.18);
+      drawFrame(elapsed + 0.22);
     }
-  }
-
-  function onPointerMove(ev) {
-    if (reducedMotion.matches || container.dataset.paused === 'true') return;
-    if (ev.pointerType === 'touch') return;
-    if (elapsed - pointerWakeCooldown < 0.2) return;
-    if (isInteractiveTarget(ev.target)) return;
-    const rect = container.getBoundingClientRect();
-    const x = ev.clientX - rect.left;
-    const y = ev.clientY - rect.top;
-    if (x < 0 || x > rect.width || y < 0 || y > rect.height) return;
-    pointerWakeCooldown = elapsed;
-    spawnRipple(x, y, 0.3, true);
   }
 
   /**
@@ -382,10 +368,8 @@ export function mountTerminalWorld(container, interactionRoot) {
     const ry = new Float32Array(rCount);
     const rFront = new Float32Array(rCount);
     const rMinD = new Float32Array(rCount);
-    const rPacket = new Float32Array(rCount);
-    const rWaveK = new Float32Array(rCount);
+    const rWidth = new Float32Array(rCount);
     const rAmp = new Float32Array(rCount);
-    const rAge = new Float32Array(rCount);
 
     for (let k = 0; k < rCount; k++) {
       const rp = ripples[k];
@@ -395,11 +379,9 @@ export function mountTerminalWorld(container, interactionRoot) {
       rx[k] = rp.x;
       ry[k] = rp.y;
       rFront[k] = front;
-      rMinD[k] = Math.max(0, front - rp.packetW);
-      rPacket[k] = rp.packetW;
-      rWaveK[k] = (Math.PI * 2) / rp.wavelength;
-      rAmp[k] = Math.pow(life, 1.2) * rp.strength;
-      rAge[k] = age;
+      rMinD[k] = Math.max(0, front - rp.ringWidth);
+      rWidth[k] = rp.ringWidth;
+      rAmp[k] = Math.pow(life, 1.15) * rp.strength;
     }
 
     let lastFillStyle = '';
@@ -438,27 +420,21 @@ export function mountTerminalWorld(container, interactionRoot) {
 
             const dist = Math.sqrt(distSq);
             const delta = front - dist;
-            if (delta < 0 || delta > rPacket[k]) continue;
+            if (delta < 0 || delta > rWidth[k]) continue;
 
-            // Smooth multi-ring wave packet (3–4 distinct concentric rings)
-            const env = Math.sin((delta / rPacket[k]) * Math.PI);
-            const osc = Math.sin(delta * rWaveK[k]);
-            const w = osc * env * rAmp[k];
+            // Single sleek water-ripple ring (1 smooth crest, zero multi-ring bullseye echoes)
+            const phase = (delta / rWidth[k]) * Math.PI;
+            const s = Math.sin(phase);
+            const crestPulse = s * s * rAmp[k];
 
-            waveSum += w;
-            energySum += Math.abs(w);
+            waveSum += crestPulse;
+            energySum += crestPulse;
 
             if (dist > 1) {
               const invD = 1 / dist;
-              dispX += dx * invD * w * 3.6;
-              dispY += dy * invD * w * 2.6;
-            }
-
-            // Crisp splash highlight right at impact point during initial 0.25s
-            if (rAge[k] < 0.25 && dist < 26) {
-              const splash = (1 - rAge[k] / 0.25) * (1 - dist / 26) * rAmp[k];
-              energySum += splash * 0.95;
-              waveSum += splash * 0.75;
+              const bend = Math.sin(phase * 2) * s * rAmp[k];
+              dispX += dx * invD * bend * 3.0;
+              dispY += dy * invD * bend * 2.2;
             }
           }
         }
@@ -612,14 +588,13 @@ export function mountTerminalWorld(container, interactionRoot) {
   intersectionObserver.observe(container);
 
   rootEl.addEventListener('pointerdown', onPointerDown, { passive: true });
-  rootEl.addEventListener('pointermove', onPointerMove, { passive: true });
 
   resize();
   rafId = requestAnimationFrame(tick);
 
   // Expose helper for debugging/QA
   window.__spawnHeroRipple = (x, y) => {
-    spawnRipple(x ?? width * 0.5, y ?? height * 0.45, 1.0, false);
+    spawnRipple(x ?? width * 0.5, y ?? height * 0.45, 1.0);
   };
 
   return {
@@ -630,7 +605,6 @@ export function mountTerminalWorld(container, interactionRoot) {
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
       rootEl.removeEventListener('pointerdown', onPointerDown);
-      rootEl.removeEventListener('pointermove', onPointerMove);
     },
   };
 }
