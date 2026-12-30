@@ -146,7 +146,7 @@
               </button>
             </div>
 
-            <!-- Mode 3: Upload Local ZIP Full-Pill Dashed Dropzone -->
+            <!-- Mode 3: Upload Local ZIP Stage (Idle Dropzone -> Checking Progress -> Failure Diagnostic Card) -->
             <div id="upload-block" class="upload-pill-bar" hidden>
               <input id="zip-file-input" type="file" accept=".zip,application/zip" hidden />
               <div class="upload-bar-left">
@@ -172,23 +172,93 @@
               </button>
             </div>
 
-            <!-- Mode 4: Paste Game URL / ZIP Link (Single-Line Rounded Pill) -->
+            <!-- Mode 3b: In-place ZIP Checking Progress Bar (Synced to Figma 52989:1539 / 52984:578) -->
+            <div id="upload-checking" class="upload-checking-bar" hidden aria-live="polite">
+              <div class="upload-bar-left">
+                <div class="icon-well icon-well-zip" aria-hidden="true">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+                    <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+                    <path d="M10 12h1" />
+                    <path d="M10 15h1" />
+                    <path d="M10 18h1" />
+                  </svg>
+                </div>
+                <div class="upload-checking-body">
+                  <div class="upload-checking-top">
+                    <p id="checking-filename" class="upload-bar-primary">game.zip</p>
+                    <span id="checking-percent" class="upload-checking-pct">0%</span>
+                  </div>
+                  <p id="checking-status" class="upload-bar-secondary">正在检查游戏文件…</p>
+                  <div class="upload-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="checking-progressbar">
+                    <div id="checking-progress-fill" class="upload-progress-fill"></div>
+                  </div>
+                </div>
+              </div>
+              <button id="cancel-upload-btn" class="cancel-pill-btn" type="button" data-i18n="upload.cancel">取消</button>
+            </div>
+
+            <!-- Mode 3c: ZIP Inspection Failure Card (Synced to Figma 52984:695) -->
+            <div id="upload-error-card" class="upload-error-card" hidden role="alert">
+              <div class="upload-error-head">
+                <div class="upload-error-title-wrap">
+                  <svg class="upload-error-icon" xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+                    <path d="M12 9v4" />
+                    <path d="M12 17h.01" />
+                  </svg>
+                  <strong id="upload-error-title" class="upload-error-title">找不到启动文件</strong>
+                </div>
+                <button id="upload-error-close" class="upload-error-close" type="button" aria-label="关闭提示">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 6 6 18" />
+                    <path d="m6 6 12 12" />
+                  </svg>
+                </button>
+              </div>
+              <p id="upload-error-desc" class="upload-error-desc">请确认压缩包根目录包含 index.html，然后重新上传。</p>
+              <div class="upload-error-footer">
+                <div class="upload-error-tree" aria-label="目录结构示例">
+                  <div class="tree-row tree-row-bad">
+                    <span class="tree-mark" aria-hidden="true">✕</span>
+                    <code id="upload-error-bad-path">dist / index.html</code>
+                  </div>
+                  <div class="tree-row tree-row-good">
+                    <span class="tree-mark" aria-hidden="true">✓</span>
+                    <code>index.html</code>
+                  </div>
+                </div>
+                <button id="retry-zip-btn" class="cta-pill-btn" type="button" data-i18n="upload.retry">重新选择 ZIP</button>
+              </div>
+            </div>
+
+            <!-- Mode 4: Paste Game URL / ZIP Link (Idle & Pasted Preview State synced to Figma 52989:1129) -->
             <form id="link-block" class="link-pill-bar" hidden novalidate>
-              <input
-                id="game-url-input"
-                class="url-inline-input"
-                type="url"
-                autocomplete="off"
-                spellcheck="false"
-                aria-label="粘贴游戏网址或 ZIP 链接"
-                placeholder="https://..."
-              />
+              <div class="link-input-wrap">
+                <input
+                  id="game-url-input"
+                  class="url-inline-input"
+                  type="url"
+                  autocomplete="off"
+                  spellcheck="false"
+                  aria-label="粘贴游戏网址或 ZIP 链接"
+                  placeholder="https://..."
+                />
+                <p id="link-host-caption" class="link-host-caption" hidden></p>
+              </div>
+              <button id="clear-link-btn" class="clear-inline-btn" type="button" hidden aria-label="清除链接">
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="m15 9-6 6" />
+                  <path d="m9 9 6 6" />
+                </svg>
+              </button>
               <button id="paste-link-btn" class="cta-pill-btn" type="submit">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <svg id="paste-link-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
                   <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
                 </svg>
-                <span class="cta-pill-label" data-i18n="link.cta">粘贴链接</span>
+                <span id="paste-link-label" class="cta-pill-label" data-i18n="link.cta">粘贴链接</span>
               </button>
             </form>
 
@@ -461,6 +531,58 @@ wanaka project deploy ./my-game</code></pre>
         </div>
       </div>
     </footer>
+  </div>
+
+  <!-- Full-Screen Playable Game Preview Overlay (Synced to Figma 52981:649 / 52992:1062) -->
+  <div id="game-preview-overlay" class="game-preview-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="preview-game-name">
+    <header class="preview-topbar">
+      <div class="preview-topbar-left">
+        <button id="preview-back-btn" class="preview-back-btn" type="button">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m12 19-7-7 7-7" />
+            <path d="M19 12H5" />
+          </svg>
+          <span data-i18n="preview.back">返回上传页</span>
+        </button>
+        <span class="preview-sep" aria-hidden="true"></span>
+        <h2 id="preview-game-name" class="preview-game-name">My Game</h2>
+        <span class="preview-privacy-badge">
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+          <span data-i18n="preview.private">仅自己可见</span>
+        </span>
+      </div>
+
+      <div class="preview-topbar-right">
+        <span id="preview-meta-pill" class="preview-status-pill">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+            <path d="m9 11 3 3L22 4" />
+          </svg>
+          <span id="preview-status-text" data-i18n="preview.ready">本地试玩预览</span>
+        </span>
+        <a id="preview-open-ext" class="preview-action-link" href="#" target="_blank" rel="noreferrer" hidden>
+          <span data-i18n="preview.openExt">在新标签页打开</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+        <button id="preview-replace-btn" class="preview-secondary-btn" type="button" data-i18n="preview.replace">更换文件</button>
+      </div>
+    </header>
+
+    <div class="preview-stage">
+      <div class="preview-frame-shell">
+        <iframe
+          id="game-preview-frame"
+          class="game-preview-frame"
+          title="Wanaka Game Preview"
+          sandbox="allow-scripts allow-pointer-lock allow-same-origin allow-forms"
+          allow="fullscreen; gamepad"
+        ></iframe>
+      </div>
+      <p id="preview-stage-note" class="preview-stage-note"></p>
+    </div>
   </div>
 
   <script type="module" src="./app.js"></script>

@@ -112,6 +112,8 @@ body {
 .hero-backdrop-zone .tab-list,
 .hero-backdrop-zone .copy-block,
 .hero-backdrop-zone .upload-pill-bar,
+.hero-backdrop-zone .upload-checking-bar,
+.hero-backdrop-zone .upload-error-card,
 .hero-backdrop-zone .link-pill-bar,
 .hero-backdrop-zone .lang-switcher {
   cursor: auto;
@@ -668,12 +670,217 @@ body {
   color: var(--text-muted);
 }
 
+/* Mode 3b: In-Place ZIP Checking Progress Bar (Synced to Figma 52989:1539 / 52984:578) */
+.upload-checking-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  width: 100%;
+  min-height: 84px;
+  padding: 16px 18px;
+  border-radius: 22px;
+  border: 1px solid var(--border-default);
+  background: var(--surface-bar);
+  text-align: left;
+}
+
+.upload-checking-bar[hidden] {
+  display: none;
+}
+
+.upload-checking-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.upload-checking-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.upload-checking-pct {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.85);
+  flex-shrink: 0;
+}
+
+.upload-progress-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  margin-top: 2px;
+}
+
+.upload-progress-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: 9999px;
+  background: #ffffff;
+  transition: width 0.22s var(--ease-out);
+}
+
+.cancel-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-default);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.cancel-pill-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: var(--border-strong);
+}
+
+/* Mode 3c: ZIP Inspection Failure Card (Synced to Figma 52984:695) */
+.upload-error-card {
+  width: 100%;
+  padding: 20px 22px 22px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 176, 116, 0.3);
+  background: #1d1e20;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+}
+
+.upload-error-card[hidden] {
+  display: none;
+}
+
+.upload-error-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.upload-error-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #ffb074;
+}
+
+.upload-error-icon {
+  flex-shrink: 0;
+}
+
+.upload-error-title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #ffb074;
+}
+
+.upload-error-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.56);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.upload-error-close:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.upload-error-desc {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.76);
+}
+
+.upload-error-footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-top: 4px;
+}
+
+.upload-error-tree {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: #111214;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.tree-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.tree-row code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tree-row-bad {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.tree-row-bad .tree-mark {
+  color: #ff7e6b;
+  font-weight: 700;
+}
+
+.tree-row-good {
+  color: #ffffff;
+}
+
+.tree-row-good .tree-mark {
+  color: #6ee7b7;
+  font-weight: 700;
+}
+
 /* Mode 4: Paste Link Single-Line Rounded Pill (#242525, 800x58, radius 9999) */
 .link-pill-bar {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   width: 100%;
   max-width: 800px;
   min-height: 58px;
@@ -688,9 +895,59 @@ body {
   display: none;
 }
 
+.link-pill-bar.has-valid-url {
+  min-height: 66px;
+  border-color: rgba(255, 255, 255, 0.26);
+}
+
 .link-pill-bar:focus-within {
   border-color: rgba(255, 255, 255, 0.45);
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08);
+}
+
+.link-input-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+
+.link-host-caption {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.link-host-caption[hidden] {
+  display: none;
+}
+
+.clear-inline-btn {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.52);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.clear-inline-btn[hidden] {
+  display: none;
+}
+
+.clear-inline-btn:hover {
+  color: #ffffff;
 }
 
 .url-inline-input {
@@ -1389,7 +1646,192 @@ body {
 }
 
 /* ==========================================================================
-   8. Responsive Breakpoints
+   8. Full-Screen Playable Game Preview Overlay (Synced to Figma 52981:649)
+   ========================================================================== */
+.game-preview-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  background: #0a0a0c;
+  color: #ffffff;
+}
+
+.game-preview-overlay[hidden] {
+  display: none;
+}
+
+.preview-topbar {
+  height: 68px;
+  flex-shrink: 0;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: #111113;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.preview-topbar-left,
+.preview-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.preview-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 15px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-default);
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.preview-back-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: var(--border-strong);
+}
+
+.preview-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--border-default);
+  flex-shrink: 0;
+}
+
+.preview-game-name {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.preview-privacy-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-subtle);
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.preview-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: #6ee7b7;
+  white-space: nowrap;
+}
+
+.preview-action-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-default);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.preview-action-link[hidden] {
+  display: none;
+}
+
+.preview-action-link:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--border-strong);
+}
+
+.preview-secondary-btn {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 9999px;
+  border: 0;
+  background: #ffffff;
+  color: #000000;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+
+.preview-secondary-btn:hover {
+  background: var(--cta-bg-hover);
+}
+
+.preview-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 20px 28px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.preview-frame-shell {
+  width: 100%;
+  max-width: 1440px;
+  flex: 1 1 auto;
+  min-height: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--border-default);
+  background: #000000;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
+}
+
+.game-preview-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #000000;
+}
+
+.preview-stage-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.preview-stage-note:empty {
+  display: none;
+}
+
+/* ==========================================================================
+   9. Responsive Breakpoints
    ========================================================================== */
 @media (max-width: 1024px) {
   .capabilities-grid,
@@ -1457,14 +1899,31 @@ body {
     padding: 14px;
   }
 
-  .upload-pill-bar {
+  .upload-pill-bar,
+  .upload-checking-bar {
     flex-direction: column;
     align-items: stretch;
     border-radius: 20px;
     padding: 16px;
   }
 
-  .cta-pill-btn {
+  .upload-error-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .preview-topbar {
+    height: auto;
+    padding: 12px 16px;
+    flex-wrap: wrap;
+  }
+
+  .preview-stage {
+    padding: 12px;
+  }
+
+  .cta-pill-btn,
+  .cancel-pill-btn {
     width: 100%;
   }
 

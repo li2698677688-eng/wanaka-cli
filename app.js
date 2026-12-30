@@ -1,4 +1,5 @@
 import { mountTerminalWorld } from './terminal-world.js';
+import { inspectZipFile, buildPlayablePreviewFromZip } from './zip-inspector.js';
 
 /* ==========================================================================
    1. Multi-Language Dictionary (Real Wanaka CLI Terminology + Concise EN)
@@ -20,15 +21,38 @@ const I18N = {
     'upload.title': '拖入你的游戏 ZIP 到这里',
     'upload.sub': 'ZIP 根目录需包含 index.html，支持本地 H5 游戏包直接预览试玩。',
     'upload.cta': '选择 ZIP',
-    'upload.ready': (name, kb) => `已加载 ${name} (${kb} KB) · 已通过本地检查，可随时预览发布`,
-    'upload.invalid': '请上传 .zip 格式的 H5 游戏压缩包',
+    'upload.cancel': '取消',
+    'upload.retry': '重新选择 ZIP',
+    'upload.checkingFiles': '正在检查游戏文件…',
+    'upload.foundIndex': '找到启动文件 index.html，正在准备试玩环境…',
+    'upload.errNotZipTitle': '文件格式不正确',
+    'upload.errNotZipDesc': '请上传标准 .zip 格式的 H5 游戏压缩包，并确保根目录包含 index.html。',
+    'upload.errNestedTitle': '找不到启动文件',
+    'upload.errNestedDesc': (folder) => `启动文件多套了一层文件夹，请打开 ${folder}，选中里面的文件重新压缩。`,
+    'upload.errMissingTitle': '找不到启动文件 index.html',
+    'upload.errMissingDesc': (name, count, sample) =>
+      count > 0
+        ? `压缩包 ${name} 中未找到 index.html（共检测到 ${count} 个文件，如 ${sample}）。请打包包含 index.html 的 H5 游戏根目录后重新上传。`
+        : `压缩包 ${name} 为空或未检测到 index.html，请确认后重新压缩上传。`,
+    'upload.errInvalidTitle': '无法读取该压缩包',
+    'upload.errInvalidDesc': (name) => `${name} 不是有效的 ZIP 压缩包或文件已损坏，请重新打包后上传。`,
     'link.placeholder': 'https://...',
     'link.cta': '粘贴链接',
+    'link.previewCta': '预览试玩',
+    'link.hostWeb': (host) => `游戏保留在原站 ${host}，点击右侧直接预览试玩。`,
+    'link.hostZip': (host) => `检测到 ${host} 的 ZIP 直链，点击右侧进入预览。`,
     'link.tip': '支持公开 H5 网页试玩地址或直链 .zip 压缩包 · 点击右侧按钮读取剪贴板',
-    'link.okZip': '已识别 ZIP 压缩包链接 · 将托管至 Wanaka 并生成预览',
-    'link.okUrl': '已识别在线试玩网址 · 原站保留并生成 Wanaka 预览',
     'link.invalid': '请输入有效的 http:// 或 https:// 链接',
     'link.emptyClipboard': '剪贴板为空，请直接在此输入或粘贴游戏链接',
+    'preview.back': '返回上传页',
+    'preview.private': '仅自己可见',
+    'preview.ready': '本地试玩预览',
+    'preview.readyUrl': '在线网页预览',
+    'preview.openExt': '在新标签页打开',
+    'preview.replace': '更换文件',
+    'preview.replaceLink': '更换链接',
+    'preview.noteZip': (name, count) => `已本地解压 ${name}（共 ${count} 个文件），仅供当前浏览器预览试玩。`,
+    'preview.noteUrl': (host) => `正在加载来自 ${host} 的游戏页面。若目标站点限制内嵌，可点击右上角「在新标签页打开」。`,
     'agents.title': '和你常用的 Agent 一起工作',
     'caps.title': '从终端到可玩的游戏',
     'caps.c1.title': '模板与资产库',
@@ -109,15 +133,38 @@ const I18N = {
     'upload.title': 'Drop your game ZIP here',
     'upload.sub': 'Include index.html at root for instant H5 preview.',
     'upload.cta': 'Choose ZIP',
-    'upload.ready': (name, kb) => `Loaded ${name} (${kb} KB) · Ready to preview & ship`,
-    'upload.invalid': 'Please upload a .zip H5 game bundle',
+    'upload.cancel': 'Cancel',
+    'upload.retry': 'Choose ZIP again',
+    'upload.checkingFiles': 'Checking game files…',
+    'upload.foundIndex': 'Found index.html — preparing live preview…',
+    'upload.errNotZipTitle': 'Unsupported file type',
+    'upload.errNotZipDesc': 'Upload a .zip H5 game bundle with index.html at its root.',
+    'upload.errNestedTitle': 'Entry file not at root',
+    'upload.errNestedDesc': (folder) => `Open ${folder}, select the files inside, and zip them directly.`,
+    'upload.errMissingTitle': 'Missing index.html',
+    'upload.errMissingDesc': (name, count, sample) =>
+      count > 0
+        ? `No index.html found in ${name} (${count} files found, e.g. ${sample}). Zip your H5 game root folder and retry.`
+        : `${name} is empty or missing index.html. Re-zip your H5 build and retry.`,
+    'upload.errInvalidTitle': 'Could not read archive',
+    'upload.errInvalidDesc': (name) => `${name} is not a valid ZIP archive or appears corrupted.`,
     'link.placeholder': 'https://...',
     'link.cta': 'Paste link',
+    'link.previewCta': 'Preview',
+    'link.hostWeb': (host) => `This game stays on ${host}.`,
+    'link.hostZip': (host) => `ZIP link detected on ${host}.`,
     'link.tip': 'Public H5 URL or direct .zip link · Click button to read clipboard',
-    'link.okZip': 'ZIP link detected · Ready to host on Wanaka',
-    'link.okUrl': 'Game URL detected · Linked to original host',
     'link.invalid': 'Enter a valid http:// or https:// link',
     'link.emptyClipboard': 'Clipboard empty — paste a game link here',
+    'preview.back': 'Back to upload',
+    'preview.private': 'Private',
+    'preview.ready': 'Local preview',
+    'preview.readyUrl': 'Web preview',
+    'preview.openExt': 'Open in new tab',
+    'preview.replace': 'Replace ZIP',
+    'preview.replaceLink': 'Change link',
+    'preview.noteZip': (name, count) => `Unpacked ${name} locally (${count} files) for instant browser playtest.`,
+    'preview.noteUrl': (host) => `Loading game from ${host}. If embedding is blocked by the host, use "Open in new tab".`,
     'agents.title': 'Works with your favorite Agents',
     'caps.title': 'From terminal to playable game',
     'caps.c1.title': 'Templates & Assets',
@@ -197,15 +244,38 @@ const I18N = {
     'upload.title': '拖入你的遊戲 ZIP 到這裡',
     'upload.sub': 'ZIP 根目錄需包含 index.html，支援本地 H5 遊戲包直接預覽試玩。',
     'upload.cta': '選擇 ZIP',
-    'upload.ready': (name, kb) => `已載入 ${name} (${kb} KB) · 可直接預覽與發佈`,
-    'upload.invalid': '請上傳 .zip 格式的 H5 遊戲壓縮包',
+    'upload.cancel': '取消',
+    'upload.retry': '重新選擇 ZIP',
+    'upload.checkingFiles': '正在檢查遊戲檔案…',
+    'upload.foundIndex': '找到啟動檔案 index.html，正在準備試玩環境…',
+    'upload.errNotZipTitle': '檔案格式不正確',
+    'upload.errNotZipDesc': '請上傳標準 .zip 格式的 H5 遊戲壓縮包，並確保根目錄包含 index.html。',
+    'upload.errNestedTitle': '找不到啟動檔案',
+    'upload.errNestedDesc': (folder) => `啟動檔案多套了一層資料夾，請打開 ${folder}，選取裡面的檔案重新壓縮。`,
+    'upload.errMissingTitle': '找不到啟動檔案 index.html',
+    'upload.errMissingDesc': (name, count, sample) =>
+      count > 0
+        ? `壓縮包 ${name} 中未找到 index.html（共偵測到 ${count} 個檔案，如 ${sample}）。請打包包含 index.html 的 H5 遊戲根目錄後重新上傳。`
+        : `壓縮包 ${name} 為空或未偵測到 index.html，請確認後重新壓縮上傳。`,
+    'upload.errInvalidTitle': '無法讀取該壓縮包',
+    'upload.errInvalidDesc': (name) => `${name} 不是有效的 ZIP 壓縮包或檔案已損壞，請重新打包後上傳。`,
     'link.placeholder': 'https://...',
     'link.cta': '貼上連結',
+    'link.previewCta': '預覽試玩',
+    'link.hostWeb': (host) => `遊戲保留在原站 ${host}，點擊右側直接預覽試玩。`,
+    'link.hostZip': (host) => `偵測到 ${host} 的 ZIP 直鏈，點擊右側進入預覽。`,
     'link.tip': '支援公開 H5 試玩網址或直鏈 .zip 壓縮包 · 點擊右側按鈕讀取剪貼簿',
-    'link.okZip': '已辨識 ZIP 連結 · 將託管至 Wanaka',
-    'link.okUrl': '已辨識線上試玩網址 · 保留於原站',
     'link.invalid': '請輸入有效的 http:// 或 https:// 連結',
     'link.emptyClipboard': '剪貼簿為空，請直接貼上遊戲連結',
+    'preview.back': '返回上傳頁',
+    'preview.private': '僅自己可見',
+    'preview.ready': '本地試玩預覽',
+    'preview.readyUrl': '線上網頁預覽',
+    'preview.openExt': '在新分頁開啟',
+    'preview.replace': '更換檔案',
+    'preview.replaceLink': '更換連結',
+    'preview.noteZip': (name, count) => `已本地解壓 ${name}（共 ${count} 個檔案），僅供目前瀏覽器預覽試玩。`,
+    'preview.noteUrl': (host) => `正在載入來自 ${host} 的遊戲頁面。若原站限制內嵌，可點右上角「在新分頁開啟」。`,
     'agents.title': '和你常用的 Agent 一起工作',
     'caps.title': '從終端機到可玩的遊戲',
     'caps.c1.title': '模板與資產庫',
@@ -285,15 +355,38 @@ const I18N = {
     'upload.title': 'ゲームの ZIP をここにドロップ',
     'upload.sub': 'ルートに index.html を含めると即座にプレビューできます。',
     'upload.cta': 'ZIP を選択',
-    'upload.ready': (name, kb) => `${name} (${kb} KB) を読み込みました · プレビュー準備完了`,
-    'upload.invalid': '.zip 形式の H5 ゲームを選択してください',
+    'upload.cancel': 'キャンセル',
+    'upload.retry': 'ZIP を選び直す',
+    'upload.checkingFiles': 'ゲームファイルを確認中…',
+    'upload.foundIndex': 'index.html を検出 · プレビューを準備中…',
+    'upload.errNotZipTitle': '対応していない形式です',
+    'upload.errNotZipDesc': 'ルートに index.html を含む .zip 形式の H5 ゲームを選択してください。',
+    'upload.errNestedTitle': '起動ファイルが見つかりません',
+    'upload.errNestedDesc': (folder) => `${folder} フォルダを開き、中のファイルを直接 ZIP に圧縮し直してください。`,
+    'upload.errMissingTitle': 'index.html が見つかりません',
+    'upload.errMissingDesc': (name, count, sample) =>
+      count > 0
+        ? `${name} 内に index.html がありません（${count} 件検出、例: ${sample}）。H5 ゲームのルートを圧縮して再試行してください。`
+        : `${name} が空か index.html が含まれていません。`,
+    'upload.errInvalidTitle': 'ZIP を読み込めませんでした',
+    'upload.errInvalidDesc': (name) => `${name} は有効な ZIP アーカイブではないか破損しています。`,
     'link.placeholder': 'https://...',
     'link.cta': 'リンクを貼る',
+    'link.previewCta': 'プレビュー',
+    'link.hostWeb': (host) => `ゲームは ${host} に残ります。`,
+    'link.hostZip': (host) => `${host} の ZIP リンクを検出しました。`,
     'link.tip': '公開 H5 URL または直リンク .zip に対応 · ボタンでクリップボードを読み込み',
-    'link.okZip': 'ZIP リンクを検出 · Wanaka でホスト可能',
-    'link.okUrl': 'ゲーム URL を検出 · プレビュー準備完了',
     'link.invalid': '有効な http:// または https:// URL を入力してください',
     'link.emptyClipboard': 'クリップボードが空です。URL を貼り付けてください',
+    'preview.back': 'アップロードに戻る',
+    'preview.private': '自分のみ公開',
+    'preview.ready': 'ローカルプレビュー',
+    'preview.readyUrl': 'Web プレビュー',
+    'preview.openExt': '新しいタブで開く',
+    'preview.replace': 'ファイルを変更',
+    'preview.replaceLink': 'リンクを変更',
+    'preview.noteZip': (name, count) => `${name}（${count} ファイル）をブラウザ内で展開してプレビューしています。`,
+    'preview.noteUrl': (host) => `${host} のゲームを表示中。埋め込み制限がある場合は右上の「新しいタブで開く」をご利用ください。`,
     'agents.title': 'お気に入りの Agent と連携',
     'caps.title': 'ターミナルから遊べるゲームへ',
     'caps.c1.title': 'テンプレート & アセット',
@@ -402,7 +495,7 @@ motionBtn?.addEventListener('click', () => {
 });
 
 /* ==========================================================================
-   3. 4-Mode Hero Switcher (Agent / Manual / Upload ZIP / Paste Link)
+   3. 4-Mode Hero Switcher + Real ZIP Inspection + Full-Screen Game Preview
    ========================================================================== */
 const methodTabs = document.querySelectorAll('[data-method-tab]');
 const systemTabsWrap = document.getElementById('system-tabs');
@@ -412,17 +505,51 @@ const copyCode = document.getElementById('copy-code');
 const copyBtn = document.getElementById('copy-btn');
 const copyLabel = document.getElementById('copy-label');
 
+// Upload states: 'idle' | 'checking' | 'error'
 const uploadBlock = document.getElementById('upload-block');
+const uploadChecking = document.getElementById('upload-checking');
+const uploadErrorCard = document.getElementById('upload-error-card');
 const zipInput = document.getElementById('zip-file-input');
 const chooseZipBtn = document.getElementById('choose-zip-btn');
+const checkingFilename = document.getElementById('checking-filename');
+const checkingPercent = document.getElementById('checking-percent');
+const checkingStatus = document.getElementById('checking-status');
+const checkingProgressbar = document.getElementById('checking-progressbar');
+const checkingProgressFill = document.getElementById('checking-progress-fill');
+const cancelUploadBtn = document.getElementById('cancel-upload-btn');
+const uploadErrorTitle = document.getElementById('upload-error-title');
+const uploadErrorDesc = document.getElementById('upload-error-desc');
+const uploadErrorBadPath = document.getElementById('upload-error-bad-path');
+const uploadErrorClose = document.getElementById('upload-error-close');
+const retryZipBtn = document.getElementById('retry-zip-btn');
 
+// Paste Link elements
 const linkBlock = document.getElementById('link-block');
 const urlInput = document.getElementById('game-url-input');
+const linkHostCaption = document.getElementById('link-host-caption');
+const clearLinkBtn = document.getElementById('clear-link-btn');
+const pasteLinkLabel = document.getElementById('paste-link-label');
+const pasteLinkIcon = document.getElementById('paste-link-icon');
 
 const stageStatus = document.getElementById('stage-status');
 const linkTipRow = document.getElementById('link-tip-row');
 
+// Full-Screen Preview Overlay
+const previewOverlay = document.getElementById('game-preview-overlay');
+const previewBackBtn = document.getElementById('preview-back-btn');
+const previewGameName = document.getElementById('preview-game-name');
+const previewStatusText = document.getElementById('preview-status-text');
+const previewOpenExt = document.getElementById('preview-open-ext');
+const previewReplaceBtn = document.getElementById('preview-replace-btn');
+const previewFrame = document.getElementById('game-preview-frame');
+const previewStageNote = document.getElementById('preview-stage-note');
+
 let activeStatus = null; // { key, args, isError }
+let uploadState = 'idle'; // 'idle' | 'checking' | 'error'
+let uploadErrorData = null; // { kind, fileName, folderName, sampleFiles, fileCount }
+let uploadRunToken = 0;
+let activePreviewCleanup = null; // () => void
+let activePreviewMode = null; // { type: 'zip'|'url', name, count, host, url }
 
 function setStageStatus(key, args = [], isError = false) {
   if (!stageStatus) return;
@@ -437,6 +564,76 @@ function setStageStatus(key, args = [], isError = false) {
   stageStatus.classList.toggle('is-error', isError);
 }
 
+function setCheckingProgress(pct, statusKey) {
+  const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+  if (checkingPercent) checkingPercent.textContent = `${clamped}%`;
+  if (checkingProgressFill) checkingProgressFill.style.width = `${clamped}%`;
+  if (checkingProgressbar) checkingProgressbar.setAttribute('aria-valuenow', String(clamped));
+  if (statusKey && checkingStatus) checkingStatus.textContent = t(statusKey);
+}
+
+function renderUploadErrorCard() {
+  if (!uploadErrorData) return;
+  const { kind, fileName, folderName, sampleFiles, fileCount } = uploadErrorData;
+  if (kind === 'not-zip') {
+    uploadErrorTitle.textContent = t('upload.errNotZipTitle');
+    uploadErrorDesc.textContent = t('upload.errNotZipDesc');
+    uploadErrorBadPath.textContent = fileName;
+  } else if (kind === 'nested') {
+    uploadErrorTitle.textContent = t('upload.errNestedTitle');
+    uploadErrorDesc.textContent = t('upload.errNestedDesc', folderName);
+    uploadErrorBadPath.textContent = `${folderName} / index.html`;
+  } else if (kind === 'missing') {
+    const sampleText = sampleFiles?.[0] || fileName;
+    uploadErrorTitle.textContent = t('upload.errMissingTitle');
+    uploadErrorDesc.textContent = t('upload.errMissingDesc', fileName, fileCount, sampleText);
+    uploadErrorBadPath.textContent = sampleFiles?.[0] || `${fileName} (empty)`;
+  } else {
+    uploadErrorTitle.textContent = t('upload.errInvalidTitle');
+    uploadErrorDesc.textContent = t('upload.errInvalidDesc', fileName);
+    uploadErrorBadPath.textContent = fileName;
+  }
+}
+
+function parseValidHttpUrl(raw) {
+  const value = (raw || '').trim();
+  if (!value) return null;
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function renderLinkBarState() {
+  const parsed = parseValidHttpUrl(urlInput?.value || '');
+  const hasAny = Boolean((urlInput?.value || '').trim());
+  if (clearLinkBtn) clearLinkBtn.hidden = !hasAny;
+
+  if (parsed) {
+    const isZip = parsed.pathname.toLowerCase().endsWith('.zip');
+    linkBlock?.classList.add('has-valid-url');
+    if (linkHostCaption) {
+      linkHostCaption.textContent = isZip
+        ? t('link.hostZip', parsed.hostname)
+        : t('link.hostWeb', parsed.hostname);
+      linkHostCaption.hidden = false;
+    }
+    if (pasteLinkLabel) pasteLinkLabel.textContent = t('link.previewCta');
+    if (pasteLinkIcon) pasteLinkIcon.style.display = 'none';
+  } else {
+    linkBlock?.classList.remove('has-valid-url');
+    if (linkHostCaption) {
+      linkHostCaption.textContent = '';
+      linkHostCaption.hidden = true;
+    }
+    if (pasteLinkLabel) pasteLinkLabel.textContent = t('link.cta');
+    if (pasteLinkIcon) pasteLinkIcon.style.display = 'block';
+  }
+}
+
 function renderHeroStage(preserveStatus = false) {
   methodTabs.forEach((btn) => {
     btn.setAttribute('aria-selected', String(btn.dataset.methodTab === currentMethod));
@@ -446,11 +643,22 @@ function renderHeroStage(preserveStatus = false) {
   });
 
   const isCli = currentMethod === 'agent' || currentMethod === 'manual';
+  const isUpload = currentMethod === 'upload';
+  const isLink = currentMethod === 'link';
+
   systemTabsWrap.hidden = currentMethod !== 'manual';
   copyBlock.hidden = !isCli;
-  uploadBlock.hidden = currentMethod !== 'upload';
-  linkBlock.hidden = currentMethod !== 'link';
-  linkTipRow.hidden = currentMethod !== 'link';
+
+  uploadBlock.hidden = !(isUpload && uploadState === 'idle');
+  uploadChecking.hidden = !(isUpload && uploadState === 'checking');
+  uploadErrorCard.hidden = !(isUpload && uploadState === 'error');
+  if (isUpload && uploadState === 'error') {
+    renderUploadErrorCard();
+  }
+
+  linkBlock.hidden = !isLink;
+  linkTipRow.hidden = !isLink;
+  if (isLink) renderLinkBarState();
 
   if (isCli) {
     copyBlock.dataset.mode = currentMethod;
@@ -475,9 +683,90 @@ function renderHeroStage(preserveStatus = false) {
   }
 }
 
+function resetUploadToIdle() {
+  uploadRunToken++;
+  uploadState = 'idle';
+  uploadErrorData = null;
+  if (zipInput) zipInput.value = '';
+  renderHeroStage(false);
+}
+
+/* Full-Screen Game Preview Controls */
+function renderPreviewOverlayText() {
+  if (!activePreviewMode) return;
+  if (activePreviewMode.type === 'zip') {
+    previewStatusText.textContent = t('preview.ready');
+    previewReplaceBtn.textContent = t('preview.replace');
+    previewOpenExt.hidden = true;
+    previewStageNote.textContent = t('preview.noteZip', activePreviewMode.name, activePreviewMode.count);
+  } else {
+    previewStatusText.textContent = t('preview.readyUrl');
+    previewReplaceBtn.textContent = t('preview.replaceLink');
+    previewOpenExt.href = activePreviewMode.url;
+    previewOpenExt.hidden = false;
+    previewStageNote.textContent = t('preview.noteUrl', activePreviewMode.host);
+  }
+}
+
+function openGamePreview(config) {
+  if (activePreviewCleanup) {
+    activePreviewCleanup();
+    activePreviewCleanup = null;
+  }
+  activePreviewCleanup = config.cleanup || null;
+  activePreviewMode = config;
+
+  previewGameName.textContent = config.title;
+  renderPreviewOverlayText();
+  previewFrame.src = config.frameUrl;
+  previewOverlay.hidden = false;
+  document.body.style.overflow = 'hidden';
+  previewBackBtn?.focus();
+}
+
+function closeGamePreview() {
+  if (previewOverlay.hidden) return;
+  previewOverlay.hidden = true;
+  document.body.style.overflow = '';
+  previewFrame.src = 'about:blank';
+  if (activePreviewCleanup) {
+    activePreviewCleanup();
+    activePreviewCleanup = null;
+  }
+  activePreviewMode = null;
+}
+
+previewBackBtn?.addEventListener('click', () => {
+  closeGamePreview();
+  if (currentMethod === 'upload') resetUploadToIdle();
+});
+
+previewReplaceBtn?.addEventListener('click', () => {
+  const wasZip = activePreviewMode?.type === 'zip';
+  closeGamePreview();
+  if (wasZip) {
+    resetUploadToIdle();
+    zipInput?.click();
+  } else {
+    urlInput?.focus();
+    urlInput?.select();
+  }
+});
+
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape' && !previewOverlay.hidden) {
+    closeGamePreview();
+    if (currentMethod === 'upload') resetUploadToIdle();
+  }
+});
+
 methodTabs.forEach((btn) => {
   btn.addEventListener('click', () => {
     currentMethod = btn.dataset.methodTab;
+    if (currentMethod !== 'upload' && uploadState === 'checking') {
+      uploadRunToken++;
+      uploadState = 'idle';
+    }
     renderHeroStage(false);
   });
 });
@@ -501,21 +790,98 @@ copyBtn?.addEventListener('click', async () => {
   }
 });
 
-/* Upload Local ZIP Drag-and-Drop + Picker */
-function handleZipFile(file) {
+/* Upload Local ZIP: Real Byte-Level Inspection -> Checking Bar -> Error Card OR Live Playable Preview */
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function handleZipFile(file) {
   if (!file) return;
+  const runId = ++uploadRunToken;
+  setStageStatus(null);
+
+  // Guard non-.zip extensions immediately into the structured diagnostic card
   if (!file.name.toLowerCase().endsWith('.zip')) {
-    setStageStatus('upload.invalid', [], true);
+    uploadState = 'error';
+    uploadErrorData = { kind: 'not-zip', fileName: file.name };
+    renderHeroStage(false);
     return;
   }
-  const kb = Math.max(1, Math.round(file.size / 1024));
-  setStageStatus('upload.ready', [file.name, kb], false);
+
+  // Enter in-place checking progress state (Figma 52989:1539)
+  uploadState = 'checking';
+  uploadErrorData = null;
+  if (checkingFilename) checkingFilename.textContent = file.name;
+  setCheckingProgress(18, 'upload.checkingFiles');
+  renderHeroStage(false);
+
+  // Parse real ZIP Central Directory + animate progress smoothly
+  const [inspection] = await Promise.all([inspectZipFile(file), wait(320)]);
+  if (runId !== uploadRunToken) return;
+
+  setCheckingProgress(64, 'upload.checkingFiles');
+  await wait(240);
+  if (runId !== uploadRunToken) return;
+
+  if (inspection.status !== 'ok') {
+    uploadState = 'error';
+    uploadErrorData = {
+      kind: inspection.status, // 'nested' | 'missing' | 'invalid'
+      fileName: file.name,
+      folderName: inspection.folderName,
+      sampleFiles: inspection.sampleFiles,
+      fileCount: inspection.fileCount,
+    };
+    renderHeroStage(false);
+    return;
+  }
+
+  // Root index.html verified! Unpack assets locally and enter Playable Preview (Figma 52981:649)
+  setCheckingProgress(92, 'upload.foundIndex');
+  try {
+    const playable = await buildPlayablePreviewFromZip(inspection);
+    if (runId !== uploadRunToken) {
+      playable.revokeAll();
+      return;
+    }
+    setCheckingProgress(100, 'upload.foundIndex');
+    await wait(180);
+    if (runId !== uploadRunToken) {
+      playable.revokeAll();
+      return;
+    }
+
+    const cleanTitle = file.name.replace(/\.zip$/i, '');
+    uploadState = 'idle';
+    if (zipInput) zipInput.value = '';
+    renderHeroStage(false);
+
+    openGamePreview({
+      type: 'zip',
+      title: cleanTitle,
+      name: file.name,
+      count: inspection.fileCount,
+      frameUrl: playable.entryUrl,
+      cleanup: playable.revokeAll,
+    });
+  } catch {
+    if (runId !== uploadRunToken) return;
+    uploadState = 'error';
+    uploadErrorData = { kind: 'invalid', fileName: file.name };
+    renderHeroStage(false);
+  }
 }
 
 chooseZipBtn?.addEventListener('click', (e) => {
   e.stopPropagation();
   zipInput?.click();
 });
+
+retryZipBtn?.addEventListener('click', () => {
+  if (zipInput) zipInput.value = '';
+  zipInput?.click();
+});
+
+cancelUploadBtn?.addEventListener('click', resetUploadToIdle);
+uploadErrorClose?.addEventListener('click', resetUploadToIdle);
 
 uploadBlock?.addEventListener('click', (e) => {
   if (e.target.closest('button')) return;
@@ -542,30 +908,35 @@ uploadBlock?.addEventListener('drop', (e) => {
   if (file) handleZipFile(file);
 });
 
-/* Paste Link Form + Clipboard Reader */
-function validateAndShowUrl(raw) {
-  const value = raw.trim();
-  try {
-    const parsed = new URL(value);
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new Error('protocol');
-    const isZip = parsed.pathname.toLowerCase().endsWith('.zip');
-    setStageStatus(isZip ? 'link.okZip' : 'link.okUrl', [], false);
-    return true;
-  } catch {
-    setStageStatus('link.invalid', [], true);
-    return false;
-  }
-}
+/* Paste Link Form: Paste -> Host Caption + Preview CTA -> Full-Screen Preview */
+urlInput?.addEventListener('input', () => {
+  setStageStatus(null);
+  renderLinkBarState();
+});
+
+clearLinkBtn?.addEventListener('click', () => {
+  if (urlInput) urlInput.value = '';
+  setStageStatus(null);
+  renderLinkBarState();
+  urlInput?.focus();
+});
 
 linkBlock?.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const current = urlInput.value.trim();
+  const current = (urlInput.value || '').trim();
+
   if (!current) {
     try {
       const clip = (await navigator.clipboard.readText()).trim();
       if (clip) {
         urlInput.value = clip;
-        validateAndShowUrl(clip);
+        const parsed = parseValidHttpUrl(clip);
+        renderLinkBarState();
+        if (!parsed) {
+          setStageStatus('link.invalid', [], true);
+        } else {
+          setStageStatus(null);
+        }
       } else {
         setStageStatus('link.emptyClipboard', [], false);
         urlInput.focus();
@@ -576,7 +947,21 @@ linkBlock?.addEventListener('submit', async (e) => {
     }
     return;
   }
-  validateAndShowUrl(current);
+
+  const parsed = parseValidHttpUrl(current);
+  if (!parsed) {
+    setStageStatus('link.invalid', [], true);
+    return;
+  }
+
+  setStageStatus(null);
+  openGamePreview({
+    type: 'url',
+    title: parsed.hostname,
+    host: parsed.hostname,
+    url: parsed.href,
+    frameUrl: parsed.href,
+  });
 });
 
 /* ==========================================================================
@@ -664,6 +1049,7 @@ function applyLanguage(langCode) {
   motionBtn?.setAttribute('aria-label', paused ? t('motion.play') : t('motion.pause'));
 
   renderHeroStage(true);
+  renderPreviewOverlayText();
 }
 
 langItems.forEach((item) => {
