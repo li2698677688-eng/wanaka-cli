@@ -1,15 +1,30 @@
 /**
- * Wanaka CLI — Creation-of-Adam ASCII Dot-Matrix Canvas + Click Water Ripples
+ * Wanaka Hero — Split Monochrome / Color ASCII Canvas + Radial Water Ripples
  *
- * Samples the Figma Hero artwork (./assets/hero-ascii-hands.png) onto a crisp
- * monochrome ASCII dot-matrix grid spanning the Header + Hero backdrop.
- * Clicking anywhere spawns multi-ring concentric water ripples that propagate
- * radially across the entire dot-matrix, illuminating ASCII glyphs and
- * physically refracting the two reaching hands.
+ * Samples ./assets/hero-ascii-coast.jpg onto a crisp monospace ASCII grid:
+ *  - Left half  (u <= 0.42): Pure black-and-white monochrome ASCII (wireframe palm, hills, prompt, left road)
+ *  - Center     (0.42..0.56): Smooth transition along the curving highway from B&W code world to color world
+ *  - Right half (u >= 0.56): Vivid RGB-colored ASCII (synthwave sunset, ocean, cliffs, palms, green car)
+ *
+ * Clicking anywhere in the hero backdrop spawns concentric water ripples that
+ * propagate radially across the ASCII grid, physically refracting glyphs and
+ * blooming monochrome silver waves on the left and colorful synthwave waves on the right.
  */
 
-const ASCII_CHARS = [' ', '.', '·', ':', '-', '=', '+', '*', '#', '%', '@'];
-const BRIGHT_LEVELS = [0.055, 0.12, 0.2, 0.3, 0.42, 0.56, 0.72, 0.88, 1.0];
+const ASCII_CHARS = [' ', '.', ':', '-', '=', '+', '*', 'x', '#', '%', '@'];
+const BRIGHT_LEVELS = [0.05, 0.16, 0.28, 0.42, 0.56, 0.7, 0.82, 0.92, 1.0];
+
+const SPLIT_START = 0.44;
+const SPLIT_END = 0.56;
+
+function smoothstep(edge0, edge1, x) {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+function clampByte(v) {
+  return v < 0 ? 0 : v > 255 ? 255 : v | 0;
+}
 
 export function mountTerminalWorld(container, interactionRoot) {
   if (!container) return { destroy() {}, spawnRipple() {} };
@@ -32,17 +47,25 @@ export function mountTerminalWorld(container, interactionRoot) {
   let cols = 0;
   let rows = 0;
 
-  let baseField = new Float32Array(0);
+  // Per-cell sampled fields
+  let baseLum = new Float32Array(0);
+  let baseR = new Uint8Array(0);
+  let baseG = new Uint8Array(0);
+  let baseB = new Uint8Array(0);
+  let colColorMix = new Float32Array(0);
   let cellJitter = new Float32Array(0);
-  let glyphAtlas = null;
+
+  // Fast pre-rendered white glyph atlas for left B&W side + ambient dots
+  let monoAtlas = null;
   let atlasCellW = 0;
   let atlasCellH = 0;
+  let fontSpec = '';
 
   let imageLoaded = false;
   const sourceImg = new Image();
   sourceImg.decoding = 'async';
 
-  // Active water ripples: { x, y, start, speed, duration, wavelength, packetW, strength }
+  // Active concentric water ripples
   const ripples = [];
   let pointerWakeCooldown = 0;
   let rafId = 0;
@@ -51,7 +74,7 @@ export function mountTerminalWorld(container, interactionRoot) {
   let elapsed = 0;
   let lastNow = performance.now();
 
-  function buildGlyphAtlas() {
+  function buildMonoAtlas() {
     atlasCellW = Math.max(4, Math.round(cellW * dpr));
     atlasCellH = Math.max(6, Math.round(cellH * dpr));
 
@@ -61,8 +84,9 @@ export function mountTerminalWorld(container, interactionRoot) {
     const actx = atlas.getContext('2d');
     if (!actx) return;
 
-    const fontPx = Math.max(7, Math.round(atlasCellH * 0.94));
-    actx.font = `600 ${fontPx}px "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace`;
+    const fontPx = Math.max(7, Math.round(atlasCellH * 1.05));
+    fontSpec = `700 ${fontPx}px "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace`;
+    actx.font = fontSpec;
     actx.textAlign = 'center';
     actx.textBaseline = 'middle';
 
@@ -74,30 +98,41 @@ export function mountTerminalWorld(container, interactionRoot) {
         actx.fillText(ASCII_CHARS[ci], cx, cy);
       }
     }
-    glyphAtlas = atlas;
+    monoAtlas = atlas;
   }
 
-  function sampleSourceHands() {
-    baseField = new Float32Array(cols * rows);
-    cellJitter = new Float32Array(cols * rows);
+  function sampleSourceArtwork() {
+    const total = cols * rows;
+    baseLum = new Float32Array(total);
+    baseR = new Uint8Array(total);
+    baseG = new Uint8Array(total);
+    baseB = new Uint8Array(total);
+    colColorMix = new Float32Array(cols);
+    cellJitter = new Float32Array(total);
 
-    // Deterministic per-cell phase & micro-texture hash
-    for (let i = 0; i < cols * rows; i++) {
+    for (let c = 0; c < cols; c++) {
+      const u = (c + 0.5) / Math.max(1, cols);
+      colColorMix[c] = smoothstep(SPLIT_START, SPLIT_END, u);
+    }
+
+    for (let i = 0; i < total; i++) {
       const h = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
       cellJitter[i] = h - Math.floor(h);
     }
 
     if (!imageLoaded || !sourceImg.naturalWidth || !sourceImg.naturalHeight) return;
 
-    const hiW = cols * 2;
-    const hiH = rows * 2;
+    // 3x3 supersampling preserves ultra-fine wireframe lines on the left & vivid car/sunset colors on the right
+    const sub = 3;
+    const hiW = cols * sub;
+    const hiH = rows * sub;
     const off = document.createElement('canvas');
     off.width = hiW;
     off.height = hiH;
     const octx = off.getContext('2d', { willReadFrequently: true });
     if (!octx) return;
 
-    // Aspect-matched cover fit preserving exact Figma 1440x810 composition
+    // Fit artwork across full hero width while keeping palm tree, road curve, sunset & car framed cleanly
     const imgAspect = sourceImg.naturalWidth / sourceImg.naturalHeight;
     const boxAspect = width / Math.max(1, height);
     let drawW = hiW;
@@ -106,44 +141,110 @@ export function mountTerminalWorld(container, interactionRoot) {
     let drawY = 0;
 
     if (boxAspect > imgAspect) {
+      // Wider viewport than 16:9: match width so left palm & right car stay anchored at both edges
       const targetH = width / imgAspect;
-      const scaleY = targetH / height;
-      drawH = hiH * scaleY;
+      drawH = hiH * (targetH / height);
       drawY = (hiH - drawH) * 0.42;
     } else {
+      // Narrower viewport: cover vertically and center horizontally
       const targetW = height * imgAspect;
-      const scaleX = targetW / width;
-      drawW = hiW * scaleX;
+      drawW = hiW * (targetW / width);
       drawX = (hiW - drawW) * 0.5;
     }
+    // Slight upward framing offset so the full curving bottom highway clears the bottom vignette cleanly
+    drawY -= hiH * 0.03;
 
-    octx.clearRect(0, 0, hiW, hiH);
+    octx.fillStyle = '#000000';
+    octx.fillRect(0, 0, hiW, hiH);
     octx.drawImage(sourceImg, drawX, drawY, drawW, drawH);
 
     const data = octx.getImageData(0, 0, hiW, hiH).data;
-    const cornerAlpha = data[3];
-    const usesAlpha = cornerAlpha < 24;
+    const invSubSq = 1 / (sub * sub);
 
-    // 2x2 blended max+avg pooling preserves fine ASCII scanline strokes from hero-ascii-hands.png
     for (let r = 0; r < rows; r++) {
+      const rowOffset = r * cols;
       for (let c = 0; c < cols; c++) {
-        let maxV = 0;
-        let sumV = 0;
-        for (let oy = 0; oy < 2; oy++) {
-          const sr = r * 2 + oy;
-          for (let ox = 0; ox < 2; ox++) {
-            const sc = c * 2 + ox;
-            const p = (sr * hiW + sc) * 4;
-            const lum = (0.299 * data[p] + 0.587 * data[p + 1] + 0.114 * data[p + 2]) / 255;
-            const a = data[p + 3] / 255;
-            const v = usesAlpha ? lum * a : lum;
-            if (v > maxV) maxV = v;
-            sumV += v;
+        let maxLum = 0;
+        let sumLum = 0;
+        let bestR = 0;
+        let bestG = 0;
+        let bestB = 0;
+        let bestScore = -1;
+        let sumR = 0;
+        let sumG = 0;
+        let sumB = 0;
+
+        for (let oy = 0; oy < sub; oy++) {
+          const sr = r * sub + oy;
+          const srOffset = sr * hiW;
+          for (let ox = 0; ox < sub; ox++) {
+            const sc = c * sub + ox;
+            const p = (srOffset + sc) * 4;
+            const pr = data[p];
+            const pg = data[p + 1];
+            const pb = data[p + 2];
+
+            // Use perceptual luminance blended with max-channel so vivid reds/purples stay bright
+            const lum = (0.299 * pr + 0.587 * pg + 0.114 * pb) / 255;
+            const peak = Math.max(pr, pg, pb) / 255;
+            const v = lum * 0.65 + peak * 0.35;
+
+            if (v > maxLum) maxLum = v;
+            sumLum += v;
+            sumR += pr;
+            sumG += pg;
+            sumB += pb;
+
+            // Favor the brightest/most vivid pixel inside the 3x3 block for crisp colored glyphs
+            const chroma = peak - Math.min(pr, pg, pb) / 255;
+            const score = v * 0.72 + chroma * 0.28;
+            if (score > bestScore) {
+              bestScore = score;
+              bestR = pr;
+              bestG = pg;
+              bestB = pb;
+            }
           }
         }
-        const pooled = maxV * 0.68 + (sumV * 0.25) * 0.32;
-        baseField[r * cols + c] =
-          pooled > 0.03 ? Math.min(1, Math.pow(pooled, 0.62) * 1.18) : 0;
+
+        const avgLum = sumLum * invSubSq;
+        const pooled = maxLum * 0.74 + avgLum * 0.26;
+        const idx = rowOffset + c;
+
+        if (pooled <= 0.026) {
+          baseLum[idx] = 0;
+          continue;
+        }
+
+        // Lift thin wireframe strokes on the left AND vivid car/sunset details on the right
+        const colorMix = colColorMix[c];
+        const gamma = colorMix < 0.5 ? 0.48 : 0.54;
+        const gain = colorMix < 0.5 ? 1.24 : 1.28;
+        baseLum[idx] = Math.min(1, Math.pow(pooled, gamma) * gain);
+
+        // Blend vivid peak RGB with block average and normalize bright chroma so colored ASCII pops cleanly
+        let cr = bestR * 0.84 + (sumR * invSubSq) * 0.16;
+        let cg = bestG * 0.84 + (sumG * invSubSq) * 0.16;
+        let cb = bestB * 0.84 + (sumB * invSubSq) * 0.16;
+
+        const maxC = Math.max(cr, cg, cb, 1);
+        const lift = Math.min(2.6, 250 / maxC);
+        cr = cr * (0.28 + 0.72 * lift);
+        cg = cg * (0.28 + 0.72 * lift);
+        cb = cb * (0.28 + 0.72 * lift);
+
+        // Crisp synthwave saturation boost (+28%) so red taillights, lime car, coral sun & purple cliffs pop
+        const gray = 0.299 * cr + 0.587 * cg + 0.114 * cb;
+        const sat = 1.28;
+        cr = gray + (cr - gray) * sat;
+        cg = gray + (cg - gray) * sat;
+        cb = gray + (cb - gray) * sat;
+
+        // Pre-blend into pure grayscale according to colColorMix so left side is strictly monochrome
+        const mono = Math.max(gray, maxC * 0.9);
+        baseR[idx] = clampByte(mono + (cr - mono) * colorMix);
+        baseG[idx] = clampByte(mono + (cg - mono) * colorMix);
+        baseB[idx] = clampByte(mono + (cb - mono) * colorMix);
       }
     }
   }
@@ -154,8 +255,8 @@ export function mountTerminalWorld(container, interactionRoot) {
     height = Math.max(540, Math.round(rect.height || 810));
     dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    cellW = width < 640 ? 6 : 7;
-    cellH = width < 640 ? 8 : 9;
+    cellW = width < 640 ? 5 : 6;
+    cellH = width < 640 ? 7 : 8;
     cols = Math.ceil(width / cellW);
     rows = Math.ceil(height / cellH);
 
@@ -164,8 +265,8 @@ export function mountTerminalWorld(container, interactionRoot) {
     canvas.style.width = `${width}px`;
     canvas.style.height = `${height}px`;
 
-    buildGlyphAtlas();
-    sampleSourceHands();
+    buildMonoAtlas();
+    sampleSourceArtwork();
     container.dataset.renderer = 'ready';
     canvas.dataset.renderer = 'ready';
     drawFrame(elapsed);
@@ -177,10 +278,10 @@ export function mountTerminalWorld(container, interactionRoot) {
       x: px,
       y: py,
       start: elapsed,
-      speed: isAmbient ? 240 : 370,
-      duration: isAmbient ? 1.55 : 2.75,
-      wavelength: isAmbient ? 34 : 46,
-      packetW: isAmbient ? 110 : 250,
+      speed: isAmbient ? 245 : 410,
+      duration: isAmbient ? 1.45 : 2.95,
+      wavelength: isAmbient ? 34 : 44,
+      packetW: isAmbient ? 115 : 280,
       strength,
     });
   }
@@ -202,10 +303,9 @@ export function mountTerminalWorld(container, interactionRoot) {
     const y = ev.clientY - rect.top;
     if (x < 0 || x > rect.width || y < 0 || y > rect.height) return;
 
-    // Primary water drop impact + secondary echo ripple
+    // Crisp radial water drop wave expanding outward
     spawnRipple(x, y, 1.0, false);
     if (reducedMotion.matches || container.dataset.paused === 'true') {
-      // Even when reduced motion or paused, render an immediate tactile frame
       drawFrame(elapsed + 0.18);
     }
   }
@@ -213,27 +313,49 @@ export function mountTerminalWorld(container, interactionRoot) {
   function onPointerMove(ev) {
     if (reducedMotion.matches || container.dataset.paused === 'true') return;
     if (ev.pointerType === 'touch') return;
-    if (elapsed - pointerWakeCooldown < 0.18) return;
+    if (elapsed - pointerWakeCooldown < 0.2) return;
     if (isInteractiveTarget(ev.target)) return;
     const rect = container.getBoundingClientRect();
     const x = ev.clientX - rect.left;
     const y = ev.clientY - rect.top;
     if (x < 0 || x > rect.width || y < 0 || y > rect.height) return;
     pointerWakeCooldown = elapsed;
-    spawnRipple(x, y, 0.34, true);
+    spawnRipple(x, y, 0.3, true);
   }
 
-  function sampleFieldBilinear(fc, fr) {
-    const c = Math.round(fc);
-    const r = Math.round(fr);
-    if (c < 0 || c >= cols || r < 0 || r >= rows) return 0;
-    return baseField[r * cols + c];
+  /**
+   * Compute a synthwave-matched ripple tint for dark sky cells on the colored right half:
+   * upper sky shifts coral/magenta -> violet, lower horizon shifts warm orange -> lime-green.
+   */
+  function getDarkRippleColor(u, vNorm, mix) {
+    // Palette anchored directly to the uploaded artwork's right side
+    let tr;
+    let tg;
+    let tb;
+    if (vNorm < 0.56) {
+      // Sunset magenta -> warm coral
+      const k = Math.max(0, Math.min(1, vNorm / 0.56));
+      tr = 210 + 45 * k;
+      tg = 86 + 38 * k;
+      tb = 235 - 70 * k;
+    } else {
+      // Coral horizon -> neon lime road accent
+      const k = Math.max(0, Math.min(1, (vNorm - 0.56) / 0.44));
+      tr = 255 - 75 * k;
+      tg = 124 + 118 * k;
+      tb = 165 - 125 * k;
+    }
+    // Blend from pure white (255,255,255) on the left to colorful tint on the right
+    return [
+      clampByte(255 + (tr - 255) * mix),
+      clampByte(255 + (tg - 255) * mix),
+      clampByte(255 + (tb - 255) * mix),
+    ];
   }
 
   function drawFrame(t) {
-    if (!glyphAtlas || !cols || !rows) return;
+    if (!monoAtlas || !cols || !rows) return;
 
-    // Prune expired ripples
     for (let i = ripples.length - 1; i >= 0; i--) {
       if (t - ripples[i].start > ripples[i].duration) {
         ripples.splice(i, 1);
@@ -243,12 +365,18 @@ export function mountTerminalWorld(container, interactionRoot) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+    // Prepare text drawing state once for colored glyphs on the right half
+    ctx.font = fontSpec;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
     const hasRipples = ripples.length > 0;
     const maxChar = ASCII_CHARS.length - 1;
     const maxLevel = BRIGHT_LEVELS.length - 1;
     const isAnimated = !reducedMotion.matches && container.dataset.paused !== 'true';
+    const halfCellW = atlasCellW * 0.5;
+    const halfCellH = atlasCellH * 0.52;
 
-    // Precompute active ripple descriptors to avoid object lookups inside inner loop
     const rCount = ripples.length;
     const rx = new Float32Array(rCount);
     const ry = new Float32Array(rCount);
@@ -270,22 +398,23 @@ export function mountTerminalWorld(container, interactionRoot) {
       rMinD[k] = Math.max(0, front - rp.packetW);
       rPacket[k] = rp.packetW;
       rWaveK[k] = (Math.PI * 2) / rp.wavelength;
-      rAmp[k] = Math.pow(life, 1.25) * rp.strength;
+      rAmp[k] = Math.pow(life, 1.2) * rp.strength;
       rAge[k] = age;
     }
+
+    let lastFillStyle = '';
 
     for (let r = 0; r < rows; r++) {
       const py = (r + 0.5) * cellH;
       const dyPx = r * atlasCellH;
       const rowOffset = r * cols;
 
-      // Vertical edge vignette so top/bottom blend naturally into pure #000000
       const vNorm = r / Math.max(1, rows - 1);
       const vFade =
-        vNorm < 0.08
-          ? vNorm / 0.08
-          : vNorm > 0.86
-            ? Math.max(0, (1 - vNorm) / 0.14)
+        vNorm < 0.04
+          ? vNorm / 0.04
+          : vNorm > 0.93
+            ? Math.max(0, (1 - vNorm) / 0.07)
             : 1;
 
       for (let c = 0; c < cols; c++) {
@@ -311,7 +440,7 @@ export function mountTerminalWorld(container, interactionRoot) {
             const delta = front - dist;
             if (delta < 0 || delta > rPacket[k]) continue;
 
-            // Smooth bell envelope across the trailing 3-ring wave packet
+            // Smooth multi-ring wave packet (3–4 distinct concentric rings)
             const env = Math.sin((delta / rPacket[k]) * Math.PI);
             const osc = Math.sin(delta * rWaveK[k]);
             const w = osc * env * rAmp[k];
@@ -321,34 +450,41 @@ export function mountTerminalWorld(container, interactionRoot) {
 
             if (dist > 1) {
               const invD = 1 / dist;
-              dispX += dx * invD * w * 3.4;
-              dispY += dy * invD * w * 2.5;
+              dispX += dx * invD * w * 3.6;
+              dispY += dy * invD * w * 2.6;
             }
 
-            // Crisp splash highlight right at impact center during first 0.25s
-            if (rAge[k] < 0.25 && dist < 24) {
-              const splash = (1 - rAge[k] / 0.25) * (1 - dist / 24) * rAmp[k];
-              energySum += splash * 0.9;
-              waveSum += splash * 0.7;
+            // Crisp splash highlight right at impact point during initial 0.25s
+            if (rAge[k] < 0.25 && dist < 26) {
+              const splash = (1 - rAge[k] / 0.25) * (1 - dist / 26) * rAmp[k];
+              energySum += splash * 0.95;
+              waveSum += splash * 0.75;
             }
           }
         }
 
-        // Sample underlying ASCII hand silhouette (with physical radial water refraction!)
-        let density =
-          dispX !== 0 || dispY !== 0
-            ? sampleFieldBilinear(c - dispX, r - dispY)
-            : baseField[idx];
+        // Sample source cell (with physical water refraction when ripples pass through!)
+        let srcIdx = idx;
+        if (dispX !== 0 || dispY !== 0) {
+          const sc = Math.round(c - dispX);
+          const sr = Math.round(r - dispY);
+          if (sc >= 0 && sc < cols && sr >= 0 && sr < rows) {
+            srcIdx = sr * cols + sc;
+          } else {
+            srcIdx = -1;
+          }
+        }
 
+        const density = srcIdx >= 0 ? baseLum[srcIdx] : 0;
         const jitter = cellJitter[idx];
 
-        // Subtle ambient dot-matrix grid when no hand & no ripple hits this cell
-        if (density < 0.03 && energySum < 0.055) {
+        // Subtle ambient dot-matrix background where artwork is pure black & no ripple hits
+        if (density < 0.026 && energySum < 0.055) {
           if ((c & 1) === 0 && (r & 1) === 0 && vFade > 0.25) {
             ctx.drawImage(
-              glyphAtlas,
-              2 * atlasCellW, // '·'
-              0, // lowest brightness level (0.055)
+              monoAtlas,
+              1 * atlasCellW, // '.'
+              0,
               atlasCellW,
               atlasCellH,
               c * atlasCellW,
@@ -360,46 +496,82 @@ export function mountTerminalWorld(container, interactionRoot) {
           continue;
         }
 
-        // Gentle organic character shimmer on the ASCII hands so it feels alive
         const shimmer = isAnimated
-          ? Math.sin(t * 1.45 + jitter * 18.0 + c * 0.07) * 0.055
+          ? Math.sin(t * 1.65 + jitter * 18.0 + c * 0.09) * 0.045
           : 0;
 
-        // Combine hand luminance + concentric water ripple energy
         const crest = Math.max(0, waveSum);
         const trough = Math.max(0, -waveSum);
 
         let visualDensity = 0;
         let alphaScore = 0;
 
-        if (density >= 0.03) {
-          // Hand region: crisp Figma monochrome silver-white density at rest, bright crest flash on ripple
-          const handShade = Math.max(0, Math.min(1, density + shimmer));
-          visualDensity = Math.min(1, handShade * 0.94 + crest * 0.58 - trough * 0.18);
-          alphaScore = Math.min(1, (0.18 + handShade * 0.48 + crest * 0.5 - trough * 0.12) * vFade);
+        if (density >= 0.026) {
+          const shade = Math.max(0, Math.min(1, density + shimmer));
+          // Keep artwork crisp & prominent at rest; ripple crests boost glyphs & glow
+          visualDensity = Math.min(1, 0.18 + shade * 0.84 + crest * 0.42 - trough * 0.18);
+          alphaScore = Math.min(1, (0.42 + shade * 0.62 + crest * 0.3 - trough * 0.12) * vFade);
         } else {
-          // Dark dot-matrix region: concentric monochrome water ripple rings bloom cleanly outward
-          const ringStrength = Math.min(1, energySum * 1.05 + crest * 0.45);
-          visualDensity = Math.min(1, ringStrength * 0.92);
-          alphaScore = Math.min(0.86, (ringStrength * 0.72 + crest * 0.22) * vFade);
+          // Expanding concentric water ripple rings over dark sky (luminous without drowning artwork)
+          const ringStrength = Math.min(1, energySum * 0.95 + crest * 0.42);
+          visualDensity = Math.min(1, ringStrength * 0.9);
+          alphaScore = Math.min(0.76, (ringStrength * 0.64 + crest * 0.18) * vFade);
         }
 
         if (alphaScore < 0.04) continue;
 
         const charIdx = Math.max(1, Math.min(maxChar, Math.round(visualDensity * maxChar)));
-        const levelIdx = Math.max(0, Math.min(maxLevel, Math.round(alphaScore * maxLevel)));
+        const mix = colColorMix[c];
 
-        ctx.drawImage(
-          glyphAtlas,
-          charIdx * atlasCellW,
-          levelIdx * atlasCellH,
-          atlasCellW,
-          atlasCellH,
-          c * atlasCellW,
-          dyPx,
-          atlasCellW,
-          atlasCellH
-        );
+        // FAST PATH: Left side (strictly B&W ASCII) uses pre-baked monochrome sprite atlas!
+        if (mix <= 0.001) {
+          const levelIdx = Math.max(0, Math.min(maxLevel, Math.round(alphaScore * maxLevel)));
+          ctx.drawImage(
+            monoAtlas,
+            charIdx * atlasCellW,
+            levelIdx * atlasCellH,
+            atlasCellW,
+            atlasCellH,
+            c * atlasCellW,
+            dyPx,
+            atlasCellW,
+            atlasCellH
+          );
+          continue;
+        }
+
+        // COLOR PATH: Right half (+ smooth center transition) renders vivid RGB ASCII glyphs!
+        let cr;
+        let cg;
+        let cb;
+
+        if (density >= 0.026 && srcIdx >= 0) {
+          cr = baseR[srcIdx];
+          cg = baseG[srcIdx];
+          cb = baseB[srcIdx];
+          // Ripple crests add a crisp specular water gleam toward white
+          if (crest > 0.05) {
+            const gleam = Math.min(0.55, crest * 0.45);
+            cr = clampByte(cr + (255 - cr) * gleam);
+            cg = clampByte(cg + (255 - cg) * gleam);
+            cb = clampByte(cb + (255 - cb) * gleam);
+          }
+        } else {
+          const u = (c + 0.5) / Math.max(1, cols);
+          const rgb = getDarkRippleColor(u, vNorm, mix);
+          cr = rgb[0];
+          cg = rgb[1];
+          cb = rgb[2];
+        }
+
+        // Quantize alpha to 2 decimals to reduce string churn while preserving smooth fades
+        const aQuant = Math.round(alphaScore * 20) / 20;
+        const fill = `rgba(${cr},${cg},${cb},${aQuant})`;
+        if (fill !== lastFillStyle) {
+          ctx.fillStyle = fill;
+          lastFillStyle = fill;
+        }
+        ctx.fillText(ASCII_CHARS[charIdx], c * atlasCellW + halfCellW, dyPx + halfCellH);
       }
     }
   }
@@ -423,10 +595,10 @@ export function mountTerminalWorld(container, interactionRoot) {
 
   sourceImg.onload = () => {
     imageLoaded = true;
-    sampleSourceHands();
+    sampleSourceArtwork();
     drawFrame(elapsed);
   };
-  sourceImg.src = './assets/hero-ascii-hands.png';
+  sourceImg.src = './assets/hero-ascii-coast.jpg';
 
   const resizeObserver = new ResizeObserver(() => resize());
   resizeObserver.observe(container);
