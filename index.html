@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wanaka CLI — 用你熟悉的 Agent 做游戏，发布到 Wanaka</title>
+  <meta name="description" content="让你的 Agent 接入 Wanaka：通过 CLI、本地 ZIP 或粘贴游戏链接，一键发布可玩的 H5 游戏到 Wanaka。" />
+  <link rel="icon" type="image/png" href="./assets/wana-hero-mascot.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="cli-page">
+    <!-- ==================== 1. Header ==================== -->
+    <header class="cli-header">
+      <a href="#top" class="cli-brand" aria-label="Wanaka Home">
+        <img class="wanaka-logo-header" src="./assets/wanaka-logo-header.png" alt="Wanaka" width="166" height="34" />
+        <span class="cli-label">CLI</span>
+      </a>
+
+      <div class="cli-header-links">
+        <div class="lang-switcher">
+          <button
+            id="lang-trigger"
+            class="lang-trigger"
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-label="切换语言 / Switch language"
+            commandfor="lang-popover"
+            command="toggle-popover"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 48 48" class="lang-icon" aria-hidden="true">
+              <path fill="currentColor" fill-rule="evenodd" d="M14.956 4.034c-.256-.336-.712-.418-1.097-.244l-3.85 1.75c-.469.213-.559.847-.204 1.22.995 1.044 1.756 2.25 2.285 3.239H2a1 1 0 0 0-1 1v3.6a1 1 0 0 0 1 1h3.853c.823 4.848 2.983 8.513 5.4 11.27-2.635 1.971-5.997 3.8-9.74 5.25-.543.21-.807.834-.565 1.365L2.59 37.1a.983.983 0 0 0 1.308.492c4.099-1.911 7.978-4.474 11.102-7.11a51 51 0 0 0 5.283 3.89l1.458-5.51a34 34 0 0 1-3.004-2c2.346-2.757 4.252-6.42 4.963-11.263h1.552l1.482-5.6h-8.9c-.652-1.81-1.714-4.43-2.88-5.965M15 23.417c1.975-2.284 3.14-4.664 3.665-7.818h-7.33c.524 3.154 1.69 5.534 3.665 7.818M39.197 9.743A1 1 0 0 0 38.23 9h-6.46a1 1 0 0 0-.967.744l-8.537 32.251A.8.8 0 0 0 23.039 43h4.002a1.2 1.2 0 0 0 1.17-.936L30.032 34h9.936l1.82 8.064A1.2 1.2 0 0 0 42.96 43h4.002a.8.8 0 0 0 .773-1.005zM35 12l3.839 17H31.16z" clip-rule="evenodd" />
+            </svg>
+            <span id="lang-label">简体中文</span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lang-chevron" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+
+          <div id="lang-popover" class="lang-popover" popover="auto">
+            <div focusgroup="menu nomemory" aria-labelledby="lang-trigger">
+              <div role="group" aria-label="Language">
+                <button class="lang-item" type="button" role="menuitemradio" aria-checked="false" data-lang="en" data-lang-name="English">
+                  <span class="lang-item-meta"><span class="lang-item-name">English</span><span class="lang-item-code">en</span></span>
+                </button>
+                <button class="lang-item" type="button" role="menuitemradio" aria-checked="false" data-lang="ja" data-lang-name="日本語">
+                  <span class="lang-item-meta"><span class="lang-item-name">日本語</span><span class="lang-item-code">ja</span></span>
+                </button>
+                <button class="lang-item" type="button" role="menuitemradio" aria-checked="true" data-lang="zh-CN" data-lang-name="简体中文">
+                  <span class="lang-item-meta"><span class="lang-item-name">简体中文</span><span class="lang-item-code">zh-CN</span></span>
+                </button>
+                <button class="lang-item" type="button" role="menuitemradio" aria-checked="false" data-lang="zh-TW" data-lang-name="繁體中文">
+                  <span class="lang-item-meta"><span class="lang-item-name">繁體中文</span><span class="lang-item-code">zh-TW</span></span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- ==================== 2. Hero Section (Interactive ASCII Dot-Matrix + Click Water Ripples) ==================== -->
+      <section class="cli-hero" id="hero-section" aria-labelledby="cli-title">
+        <div id="hero-bg" class="hero-bg" data-paused="false" aria-hidden="true"></div>
+
+        <button id="motion-toggle" class="hero-motion-btn" type="button" aria-label="暂停背景动画" title="暂停/播放背景动画">
+          <svg id="icon-pause" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="14" y="3" width="5" height="18" rx="1" />
+            <rect x="5" y="3" width="5" height="18" rx="1" />
+          </svg>
+          <svg id="icon-play" style="display:none" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="6 3 20 12 6 21 6 3" />
+          </svg>
+        </button>
+
+        <div class="hero-mascot" aria-hidden="true">
+          <img src="./assets/wana-hero-mascot.png" alt="" width="80" height="80" />
+        </div>
+
+        <div class="hero-eyebrow">
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 19h8" />
+            <path d="m4 17 6-6-6-6" />
+          </svg>
+          <span data-i18n="hero.eyebrow">让你的 Agent 接入 Wanaka</span>
+        </div>
+
+        <h1 id="cli-title">
+          <span class="hero-title-main" data-i18n="hero.title1">用你熟悉的 Agent 做游戏</span>
+          <span class="hero-title-accent" data-i18n="hero.title2">发布到 Wanaka</span>
+        </h1>
+
+        <div class="cli-installer" id="install">
+          <!-- 4-Mode Unified Pixel Tab Bar -->
+          <div class="tab-list" role="tablist" aria-label="接入方式">
+            <button class="tab-btn" role="tab" aria-selected="true" data-method-tab="agent">
+              <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="none" viewBox="0 0 32 32" aria-hidden="true">
+                <g fill="currentColor">
+                  <path d="M30.48 21.33H1.52V1.52H0V25.9h1.52v1.52h9.15v1.53h1.52v-1.53h7.62v1.53h1.52v-1.53h9.15V25.9H32V1.52h-1.52z" />
+                  <path d="M22.86 9.14h1.52V7.61h1.52V6.09h-1.52V4.57h-1.52v1.52h-1.53v1.52h1.53zM10.67 30.47v-1.52H9.14V32h13.72v-3.05h-1.53v1.52zM21.33 10.66h-1.52v1.53h1.52zM21.33 15.23H10.67v1.53h10.66zM12.19 10.66h-1.52v1.53h1.52zM30.48 0H1.52v1.52h28.96z" />
+                </g>
+              </svg>
+              <span data-i18n="tabs.agent">通过你的 Agent 安装</span>
+            </button>
+
+            <button class="tab-btn" role="tab" aria-selected="false" data-method-tab="manual">
+              <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="none" viewBox="0 0 32 32" aria-hidden="true">
+                <g fill="currentColor">
+                  <path d="M1.52 9.14h28.96v19.81H32V3.05h-1.52v4.57H1.52V3.05H0v25.9h1.52zM30.48 28.95H1.52v1.53h28.96z" />
+                  <path d="M4.57 12.19v13.72h22.86V12.19zm9.14 7.62h-1.52v1.52h-1.52v1.53H9.14v-1.53h1.53v-1.52h1.52v-1.52h-1.52v-1.53H9.14v-1.52h1.53v1.52h1.52v1.53h1.52zm9.15 0h-6.1v-1.52h6.1zM10.67 4.57H9.14V6.1h1.53zM7.62 4.57H6.1V6.1h1.52zM4.57 4.57H3.05V6.1h1.52zM30.48 1.52H1.52v1.53h28.96z" />
+                </g>
+              </svg>
+              <span data-i18n="tabs.manual">手动安装</span>
+            </button>
+
+            <button class="tab-btn tab-btn-lime" role="tab" aria-selected="false" data-method-tab="upload">
+              <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="none" viewBox="0 0 32 32" aria-hidden="true">
+                <path fill="currentColor" d="M14 4h4v2h-4zM12 6h8v2h-8zM10 8h4v2h-4zM18 8h4v2h-4zM8 10h4v2H8zM14 10h4v2h-4zM20 10h4v2h-4zM14 12h4v2h-4zM14 14h4v2h-4zM14 16h4v2h-4zM14 18h4v2h-4zM4 20h4v2H4zM14 20h4v2h-4zM24 20h4v2h-4zM4 22h4v2H4zM24 22h4v2h-4zM4 24h4v2H4zM24 24h4v2h-4zM4 26h24v2H4zM4 28h24v2H4z" />
+              </svg>
+              <span data-i18n="tabs.upload">上传本地文件</span>
+            </button>
+
+            <button class="tab-btn tab-btn-lime" role="tab" aria-selected="false" data-method-tab="link">
+              <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="none" viewBox="0 0 32 32" aria-hidden="true">
+                <path fill="currentColor" d="M4 10h8v2H4zM20 10h8v2h-8zM2 12h2v2H2zM12 12h2v2h-2zM18 12h2v2h-2zM28 12h2v2h-2zM2 14h2v2H2zM10 14h12v2H10zM28 14h2v2h-2zM2 16h2v2H2zM10 16h12v2H10zM28 16h2v2h-2zM2 18h2v2H2zM12 18h2v2h-2zM18 18h2v2h-2zM28 18h2v2h-2zM4 20h8v2H4zM20 20h8v2h-8z" />
+              </svg>
+              <span data-i18n="tabs.link">粘贴链接</span>
+            </button>
+          </div>
+
+          <div class="install-stage">
+            <!-- Sub-tabs for Manual Install -->
+            <div id="system-tabs" class="system-tabs" role="tablist" aria-label="操作系统" hidden>
+              <button class="system-tab-btn" role="tab" aria-selected="true" data-system-tab="posix">macOS / Linux</button>
+              <button class="system-tab-btn" role="tab" aria-selected="false" data-system-tab="windows">Windows (PowerShell)</button>
+            </div>
+
+            <!-- Mode 1 & 2: CLI Copy Block -->
+            <div id="copy-block" class="copy-block" data-multiline="false">
+              <pre tabindex="0"><code id="copy-code">帮我按照 https://cdn.wanaka.fun/cli/install.md 安装 Wanaka CLI 和配套 skill。验证安装成功后，引导我登录账号。</code></pre>
+              <button id="copy-btn" class="cta-pill-btn" type="button" aria-label="复制提示词">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                </svg>
+                <span id="copy-label" class="cta-pill-label">复制提示词</span>
+              </button>
+            </div>
+
+            <!-- Mode 3: Upload Local ZIP Dropzone -->
+            <div id="upload-block" class="action-bar action-bar-dropzone" hidden>
+              <input id="zip-file-input" type="file" accept=".zip,application/zip" hidden />
+              <div class="action-bar-left">
+                <div class="pixel-icon-well" aria-hidden="true">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" viewBox="0 0 32 32">
+                    <path fill="currentColor" d="M14 4h4v2h-4zM12 6h8v2h-8zM10 8h4v2h-4zM18 8h4v2h-4zM8 10h4v2H8zM14 10h4v2h-4zM20 10h4v2h-4zM14 12h4v2h-4zM14 14h4v2h-4zM14 16h4v2h-4zM14 18h4v2h-4zM4 20h4v2H4zM14 20h4v2h-4zM24 20h4v2h-4zM4 22h4v2H4zM24 22h4v2h-4zM4 24h4v2H4zM24 24h4v2h-4zM4 26h24v2H4zM4 28h24v2H4z" />
+                  </svg>
+                </div>
+                <div class="action-bar-copy">
+                  <p id="upload-title" class="action-bar-primary" data-i18n="upload.title">拖入你的游戏 ZIP 到这里</p>
+                  <p id="upload-sub" class="action-bar-secondary" data-i18n="upload.sub">ZIP 根目录需包含 index.html，支持本地 H5 游戏包直接预览试玩。</p>
+                </div>
+              </div>
+              <button id="choose-zip-btn" class="cta-pill-btn" type="button">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 32 32" aria-hidden="true">
+                  <path fill="currentColor" d="M14 4h4v2h-4zM12 6h8v2h-8zM10 8h4v2h-4zM18 8h4v2h-4zM8 10h4v2H8zM14 10h4v2h-4zM20 10h4v2h-4zM14 12h4v2h-4zM14 14h4v2h-4zM14 16h4v2h-4zM14 18h4v2h-4zM4 20h4v2H4zM14 20h4v2h-4zM24 20h4v2h-4zM4 22h4v2H4zM24 22h4v2h-4zM4 24h4v2H4zM24 24h4v2h-4zM4 26h24v2H4zM4 28h24v2H4z" />
+                </svg>
+                <span class="cta-pill-label" data-i18n="upload.cta">选择 ZIP</span>
+              </button>
+            </div>
+
+            <!-- Mode 4: Paste Game URL / ZIP Link -->
+            <form id="link-block" class="action-bar action-bar-link" hidden novalidate>
+              <div class="action-bar-left">
+                <div class="pixel-icon-well" aria-hidden="true">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" viewBox="0 0 32 32">
+                    <path fill="currentColor" d="M4 10h8v2H4zM20 10h8v2h-8zM2 12h2v2H2zM12 12h2v2h-2zM18 12h2v2h-2zM28 12h2v2h-2zM2 14h2v2H2zM10 14h12v2H10zM28 14h2v2h-2zM2 16h2v2H2zM10 16h12v2H10zM28 16h2v2h-2zM2 18h2v2H2zM12 18h2v2h-2zM18 18h2v2h-2zM28 18h2v2h-2zM4 20h8v2H4zM20 20h8v2h-8z" />
+                  </svg>
+                </div>
+                <div class="action-bar-copy action-bar-copy-input">
+                  <input
+                    id="game-url-input"
+                    class="url-inline-input"
+                    type="url"
+                    autocomplete="off"
+                    spellcheck="false"
+                    aria-label="游戏网址或 ZIP 链接"
+                    placeholder="粘贴游戏网址或 ZIP 链接（https://...）"
+                  />
+                  <p class="action-bar-secondary" data-i18n="link.sub">网页链接保留在原站，仅 ZIP 文件会托管到 Wanaka。</p>
+                </div>
+              </div>
+              <button id="paste-link-btn" class="cta-pill-btn" type="submit">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 32 32" aria-hidden="true">
+                  <path fill="currentColor" d="M4 10h8v2H4zM20 10h8v2h-8zM2 12h2v2H2zM12 12h2v2h-2zM18 12h2v2h-2zM28 12h2v2h-2zM2 14h2v2H2zM10 14h12v2H10zM28 14h2v2h-2zM2 16h2v2H2zM10 16h12v2H10zM28 16h2v2h-2zM2 18h2v2H2zM12 18h2v2h-2zM18 18h2v2h-2zM28 18h2v2h-2zM4 20h8v2H4zM20 20h8v2h-8z" />
+                </svg>
+                <span class="cta-pill-label" data-i18n="link.cta">粘贴链接</span>
+              </button>
+            </form>
+
+            <!-- Non-overlapping live status feedback row -->
+            <p id="stage-status" class="stage-status" role="status" aria-live="polite"></p>
+
+            <!-- Subtle Bottom Helper Row (Try Coast Racer / Link Format Hint) -->
+            <div id="try-example-row" class="try-example-row">
+              <span class="try-example-muted" data-i18n="try.prompt">手头没有现成游戏？</span>
+              <button id="try-coast-btn" class="try-example-chip" type="button">
+                <img src="./assets/coast-racer-thumb.png" alt="" width="30" height="20" class="try-example-thumb" />
+                <span data-i18n="try.cta">试玩示例 Coast Racer</span>
+                <span class="try-example-arrow" aria-hidden="true">→</span>
+              </button>
+            </div>
+
+            <p id="link-tip-row" class="link-tip-row" hidden data-i18n="link.tip">
+              支持公开 H5 网页试玩地址或直链 .zip 压缩包 · 点击右侧按钮读取剪贴板
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. Agent Logo Marquee ==================== -->
+      <section class="cli-agents" aria-label="支持的 Agent">
+        <h2 data-i18n="agents.title">和你常用的 Agent 一起工作</h2>
+        <div class="logo-loop">
+          <div class="logo-loop-track">
+            <ul class="logo-loop-list">
+              <li class="logo-loop-item"><span class="logo-loop-node" role="img" aria-label="Codex"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M8.086.457a6.1 6.1 0 0 1 3.046-.415q2 .23 3.564 1.7a.12.12 0 0 0 .107.029q2.112-.519 4.061.366l.063.03.154.076q2.036 1.055 2.918 3.198a5.6 5.6 0 0 1 .421 2.126 5.7 5.7 0 0 1-.18 1.631.17.17 0 0 0 .04.155 6 6 0 0 1 1.578 2.891q.577 2.852-1.183 5.14l-.182.22a6.06 6.06 0 0 1-2.934 1.851.16.16 0 0 0-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451q-2.374-.012-4.21-1.736a.14.14 0 0 0-.14-.032c-.518.167-1.04.191-1.604.185a5.9 5.9 0 0 1-2.595-.622 6.06 6.06 0 0 1-2.146-1.781c-.203-.269-.404-.522-.551-.821a8 8 0 0 1-.495-1.283 6.1 6.1 0 0 1-.017-3.064.2.2 0 0 0 .008-.074.1.1 0 0 0-.037-.064 5.96 5.96 0 0 1-1.38-2.202 5.2 5.2 0 0 1-.333-1.589 6.9 6.9 0 0 1 .188-2.132q.675-2.226 2.577-3.493.424-.282.802-.438.429-.179.861-.304a.13.13 0 0 0 .087-.087A6 6 0 0 1 5.635 2.31Q6.655 1.04 8.086.457m-.804 7.85a.848.848 0 0 0-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 0 0 1.46.864l1.94-3.272a.85.85 0 0 0 .007-.854zm5.446 6.24a.849.849 0 0 0 0 1.695h4.848a.849.849 0 0 0 0-1.696z" clip-rule="evenodd" /></svg></span><span class="logo-loop-name">Codex</span></li>
+              <li class="logo-loop-item"><span class="logo-loop-node" role="img" aria-label="Claude Code"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M20.998 10.949H24v3.102h-3v3.028h-1.487V20H18v-2.921h-1.487V20H15v-2.921H9V20H7.488v-2.921H6V20H4.487v-2.921H3V14.05H0v-3.1h3V5h17.998zM6 10.949h1.488V8.102H6zm10.51 0H18V8.102h-1.49z" clip-rule="evenodd" /></svg></span><span class="logo-loop-name">Claude Code</span></li>
+              <li class="logo-loop-item"><span class="logo-loop-node" role="img" aria-label="Cursor"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M22.106 5.68 12.5.135a1 1 0 0 0-.998 0L1.893 5.68a.84.84 0 0 0-.419.726v11.186c0 .3.16.577.42.727l9.607 5.547a1 1 0 0 0 .998 0l9.608-5.547a.84.84 0 0 0 .42-.727V6.407a.84.84 0 0 0-.42-.726zm-.603 1.176L12.228 22.92c-.063.108-.228.064-.228-.061V12.34a.59.59 0 0 0-.295-.51l-9.11-5.26c-.107-.062-.063-.228.062-.228h18.55c.264 0 .428.286.296.514" /></svg></span><span class="logo-loop-name">Cursor</span></li>
+              <li class="logo-loop-item"><span class="logo-loop-node" role="img" aria-label="GitHub Copilot"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M19.245 5.364c1.322 1.36 1.877 3.216 2.11 5.817.622 0 1.2.135 1.592.654l.73.964c.21.278.323.61.323.955v2.62c0 .339-.173.669-.453.868C20.239 19.602 16.157 21.5 12 21.5c-4.6 0-9.205-2.583-11.547-4.258-.28-.2-.452-.53-.453-.868v-2.62c0-.345.113-.679.321-.956l.73-.963c.392-.517.974-.654 1.593-.654l.029-.297c.25-2.446.81-4.213 2.082-5.52 2.461-2.54 5.71-2.851 7.146-2.864h.198c1.436.013 4.685.323 7.146 2.864m-7.244 4.328c-.284 0-.613.016-.962.05-.123.447-.305.85-.57 1.108-1.05 1.023-2.316 1.18-2.994 1.18-.638 0-1.306-.13-1.851-.464-.516.165-1.012.403-1.044.996a66 66 0 0 0-.063 2.884l-.002.48q-.002.844-.013 1.69c.002.326.204.63.51.765 2.482 1.102 4.83 1.657 6.99 1.657 2.156 0 4.504-.555 6.985-1.657a.85.85 0 0 0 .51-.766c.03-1.682.006-3.372-.076-5.053-.031-.596-.528-.83-1.046-.996-.546.333-1.212.464-1.85.464-.677 0-1.942-.157-2.993-1.18-.266-.258-.447-.661-.57-1.108a10 10 0 0 0-.96-.05zm-2.525 4.013c.539 0 .976.426.976.95v1.753c0 .525-.437.95-.976.95a.964.964 0 0 1-.976-.95v-1.752c0-.525.437-.951.976-.951m5 0c.539 0 .976.426.976.95v1.753c0 .525-.437.95-.976.95a.964.964 0 0 1-.976-.95v-1.752c0-.525.437-.951.976-.951M7.635 5.087c-1.05.102-1.935.438-2.385.906-.975 1.037-.765 3.668-.21 4.224.405.394 1.17.657 1.995.657h.09c.649-.013 1.785-.176 2.73-1.11.435-.41.705-1.433.675-2.47-.03-.834-.27-1.52-.63-1.813-.39-.336-1.275-.482-2.265-.394m6.465.394c-.36.292-.6.98-.63 1.813-.03 1.037.24 2.06.675 2.47.968.957 2.136 1.104 2.776 1.11h.044c.825 0 1.59-.263 1.995-.657.555-.556.765-3.187-.21-4.224-.45-.468-1.335-.804-2.385-.906-.99-.088-1.875.058-2.265.394M12 7.615c-.24 0-.525.015-.84.044.03.16.045.336.06.526l-.001.159a3 3 0 0 1-.014.25c.225-.022.425-.027.612-.028h.366c.187 0 .387.006.612.028-.015-.146-.015-.277-.015-.409.015-.19.03-.365.06-.526a9 9 0 0 0-.84-.044" /></svg></span><span class="logo-loop-name">GitHub Copilot</span></li>
+              <li class="logo-loop-item"><span class="logo-loop-node" role="img" aria-label="Gemini CLI"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M16.793 10.358v3.867L7.236 18.82v-2.8l7.751-3.728-7.75-3.728V5.763z" /><path d="M19.608 0A4.39 4.39 0 0 1 24 4.392v15.216A4.39 4.39 0 0 1 19.608 24H4.392A4.39 4.39 0 0 1 0 19.608V4.392A4.39 4.39 0 0 1 4.392 0zM4.26 1.444A2.816 2.816 0 0 0 1.444 4.26v15.48a2.816 2.816 0 0 0 2.816 2.816h15.48a2.816 2.816 0 0 0 2.816-2.816V4.26a2.816 2.816 0 0 0-2.816-2.816z" clip-rule="evenodd" /></svg></span><span class="logo-loop-name">Gemini CLI</span></li>
+              <li class="logo-loop-item"><span class="logo-loop-node" role="img" aria-label="Windsurf"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M23.78 5.004h-.228a2.187 2.187 0 0 0-2.18 2.196v4.912c0 .98-.804 1.775-1.76 1.775a1.82 1.82 0 0 1-1.472-.773L13.168 5.95a2.2 2.2 0 0 0-1.81-.95c-1.134 0-2.154.972-2.154 2.173v4.94c0 .98-.797 1.775-1.76 1.775-.57 0-1.136-.289-1.472-.773L.408 5.098a.224.224 0 0 0-.408.13v4.284c0 .216.066.426.188.604l5.475 7.889c.324.466.8.812 1.351.938 1.377.316 2.645-.754 2.645-2.117V11.89c0-.98.787-1.775 1.76-1.775h.002c.586 0 1.135.288 1.472.773l4.972 7.163a2.15 2.15 0 0 0 1.81.95c1.158 0 2.151-.973 2.151-2.173v-4.939c0-.98.787-1.775 1.76-1.775h.194c.122 0 .22-.1.22-.222V5.225a.22.22 0 0 0-.22-.222z" clip-rule="evenodd" /></svg></span><span class="logo-loop-name">Windsurf</span></li>
+              <li class="logo-loop-item"><span class="logo-loop-node" role="img" aria-label="Trae"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M24 20.541H3.428v-3.426H0V3.4h24v17.14zM3.428 17.115h17.144V6.827H3.428zm8.573-5.196-2.425 2.424-2.424-2.424 2.424-2.424zm6.857-.001-2.424 2.423-2.425-2.423 2.425-2.425z" /></svg></span><span class="logo-loop-name">Trae</span></li>
+              <li class="logo-loop-item"><span class="logo-loop-node" role="img" aria-label="Qoder"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M23.376 14.458v-4.056c0-2.304-1.003-4.154-2.748-5.075L11.612.574l-.046.086-.045.086c1.68.886 2.644 2.673 2.644 4.902v4.056a8 8 0 0 1-.014.454l-.005.061q-.007.122-.018.245l-.011.1-.01.076q-.011.102-.025.203l-.018.113-.01.058a10 10 0 0 1-.098.513l-.007.03a7 7 0 0 1-.074.294l-.024.086a8 8 0 0 1-.087.296l-.027.085a10 10 0 0 1-.111.323l-.033.085-.018.046q-.048.124-.098.248-.029.072-.061.145l-.007.017-.084.187q-.036.083-.077.165-.044.092-.089.182a9 9 0 0 1-.176.332q-.046.084-.094.167-.046.08-.095.16a6 6 0 0 1-.201.319c-.034.055-.07.107-.111.169l-.099.144a15 15 0 0 1-.34.457q-.06.076-.121.151l-.107.128-.007.008a7 7 0 0 1-.262.298l-.149.16-.116.12a10 10 0 0 1-.204.198l-.03.03-.072.069a9 9 0 0 1-.263.235l-.025.022-.029.026-.042.035-.22.18-.07.055-.018.013-.194.146q-.043.03-.086.063a8 8 0 0 1-.22.152l-.057.04a9 9 0 0 1-.293.185l-.062.037a10 10 0 0 1-.307.173l-.037.02-.196.103-.108.052-.012.006a6 6 0 0 1-.315.143l-.196.08-.035.014-.086.034q-.106.038-.215.075l-.039.014-.064.023a8 8 0 0 1-.323.097l-.63.173a7 7 0 0 1-.33.08l-.07.015a3 3 0 0 1-.157.032l-.065.011-.085.015a2 2 0 0 1-.194.027l-.085.01-.16.018-.034.003a5 5 0 0 1-.246.016h-.033a3 3 0 0 1-.155.005h-.106a3 3 0 0 1-.225-.007H4.86l-.15-.012-.066-.006-.187-.02-.04-.005a5 5 0 0 1-.219-.035l-.054-.01a7 7 0 0 1-.347-.082l-.03-.008-.038-.01a5 5 0 0 1-.269-.086l-.063-.023a4 4 0 0 1-.188-.073l-.071-.031-.016-.007-.16-.074-.026-.013-.014-.007-.671-.351.486.486h.016l8.995 4.742.093.048.03.014.02.01q.083.04.169.076l.016.008.073.032.195.076.022.008.03.012.014.004a5 5 0 0 0 .323.1l.027.007q.11.03.22.055l.018.004.027.006.066.013.088.016q.112.02.226.038l.042.004q.096.013.193.022l.126.012.06.003.05.002.098.005q.07.002.14.003h.12c.05 0 .1-.002.161-.005h.033l.07-.004.184-.014.033-.003.058-.005.108-.012.081-.01.08-.01.129-.021.082-.014.071-.012q.08-.015.16-.033l.066-.013.059-.013q.144-.033.287-.073l.63-.172a7 7 0 0 0 .397-.122l.04-.015q.112-.038.222-.078.047-.017.093-.037l.03-.012q.102-.04.2-.082l.128-.056.195-.09.021-.01.102-.05q.102-.051.202-.105l.037-.02.073-.038q.12-.067.24-.139l.026-.015a8 8 0 0 0 .322-.2l.065-.045 1.98.902a1.748 1.748 0 0 0 2.472-1.59v-7.33l.004.004z" opacity="0.5" /><path d="m11.617.576-.093-.047q-.024-.013-.05-.024l-.166-.077-.09-.04a4 4 0 0 0-.194-.074q-.026-.01-.053-.02l-.013-.005a5 5 0 0 0-.277-.088l-.07-.019a4 4 0 0 0-.219-.053q-.023-.005-.044-.012L10.253.1l-.057-.011a5 5 0 0 0-.225-.036L9.928.047 9.737.025 9.669.02 9.611.015 9.515.009 9.404.004Q9.329-.001 9.254 0h-.109c-.052 0-.106.004-.16.004L8.884.01 8.7.022l-.083.006h-.008q-.075.009-.15.019l-.12.014q-.084.013-.169.028-.056.008-.11.018a7 7 0 0 0-.572.133l-.63.172a8 8 0 0 0-.33.1Q6.473.53 6.42.549a13 13 0 0 0-.345.126l-.2.083-.128.055a12 12 0 0 0-.318.15 7 7 0 0 0-.311.163q-.122.068-.24.14a9 9 0 0 0-.35.218l-.016.01-.06.04a9 9 0 0 0-.51.37 13 13 0 0 0-.315.254l-.043.034-.01.007-.045.041q-.135.117-.268.24l-.106.101q-.105.1-.207.204l-.056.054-.063.067-.153.164-.12.133-.148.17q-.036.044-.073.086l-.043.053-.123.155-.118.151q-.06.08-.118.16l-.075.101-.038.056-.107.155-.11.164a10 10 0 0 0-.168.265q-.017.031-.037.063a12 12 0 0 0-.192.335l-.09.168q-.03.052-.057.105-.015.032-.032.065l-.092.188-.08.167-.083.192q-.026.057-.05.115-.011.025-.021.051-.052.124-.1.253l-.051.134q-.06.165-.113.33l-.02.057q0 .003-.002.007l-.008.026q-.047.15-.09.301l-.023.089q-.04.15-.075.301l-.007.03a8 8 0 0 0-.057.267l-.008.048q-.021.11-.038.223L.082 8.4q-.016.117-.029.234-.01.077-.017.154a7 7 0 0 0-.02.26q-.005.065-.009.13Q0 9.37 0 9.564v4.056c0 1.478.42 2.741 1.138 3.692A4.75 4.75 0 0 0 2.73 18.67l9.015 4.753c-1.656-.874-2.728-2.685-2.73-5.051v-4.056q0-.195.01-.39.004-.064.01-.128a6 6 0 0 1 .019-.261l.017-.155q.014-.115.029-.234l.026-.164q.019-.112.039-.223.029-.158.064-.313l.008-.031q.035-.15.075-.301l.023-.088q.042-.151.09-.302l.008-.025.021-.063q.053-.165.113-.33l.052-.134q.047-.127.1-.253.034-.084.07-.166a14 14 0 0 1 .164-.358q.044-.095.092-.188l.088-.172a9 9 0 0 1 .187-.338l.096-.164q.051-.085.104-.168l.1-.159a11 11 0 0 1 .567-.786l.123-.155.116-.139q.074-.086.148-.171a14 14 0 0 1 .272-.297 10 10 0 0 1 .432-.425q.132-.124.268-.241l.054-.048a10 10 0 0 1 .553-.435l.092-.068q.112-.08.226-.156.028-.02.06-.04a9 9 0 0 1 .362-.227q.12-.071.241-.139l.11-.058a8 8 0 0 1 .521-.256l.126-.056a8 8 0 0 1 .546-.208l.107-.037q.165-.054.33-.1l.63-.172q.143-.039.287-.072l.097-.02q.094-.022.187-.04l.114-.018q.082-.016.166-.028.06-.008.12-.014.08-.011.157-.019l.083-.006q.092-.008.184-.013.05-.003.101-.004l.16-.006h.11a3 3 0 0 1 .261.008l.153.01.067.007q.096.009.192.022l.043.005a5 5 0 0 1 .281.047l.141.03q.11.025.218.053l.07.019q.141.039.278.087l.067.025a4 4 0 0 1 .449.19l.143.072z" /></svg></span><span class="logo-loop-name">Qoder</span></li>
+            </ul>
+            <ul class="logo-loop-list" aria-hidden="true">
+              <li class="logo-loop-item"><span class="logo-loop-node"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M8.086.457a6.1 6.1 0 0 1 3.046-.415q2 .23 3.564 1.7a.12.12 0 0 0 .107.029q2.112-.519 4.061.366l.063.03.154.076q2.036 1.055 2.918 3.198a5.6 5.6 0 0 1 .421 2.126 5.7 5.7 0 0 1-.18 1.631.17.17 0 0 0 .04.155 6 6 0 0 1 1.578 2.891q.577 2.852-1.183 5.14l-.182.22a6.06 6.06 0 0 1-2.934 1.851.16.16 0 0 0-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451q-2.374-.012-4.21-1.736a.14.14 0 0 0-.14-.032c-.518.167-1.04.191-1.604.185a5.9 5.9 0 0 1-2.595-.622 6.06 6.06 0 0 1-2.146-1.781c-.203-.269-.404-.522-.551-.821a8 8 0 0 1-.495-1.283 6.1 6.1 0 0 1-.017-3.064.2.2 0 0 0 .008-.074.1.1 0 0 0-.037-.064 5.96 5.96 0 0 1-1.38-2.202 5.2 5.2 0 0 1-.333-1.589 6.9 6.9 0 0 1 .188-2.132q.675-2.226 2.577-3.493.424-.282.802-.438.429-.179.861-.304a.13.13 0 0 0 .087-.087A6 6 0 0 1 5.635 2.31Q6.655 1.04 8.086.457m-.804 7.85a.848.848 0 0 0-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 0 0 1.46.864l1.94-3.272a.85.85 0 0 0 .007-.854zm5.446 6.24a.849.849 0 0 0 0 1.695h4.848a.849.849 0 0 0 0-1.696z" clip-rule="evenodd" /></svg></span></li>
+              <li class="logo-loop-item"><span class="logo-loop-node"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M20.998 10.949H24v3.102h-3v3.028h-1.487V20H18v-2.921h-1.487V20H15v-2.921H9V20H7.488v-2.921H6V20H4.487v-2.921H3V14.05H0v-3.1h3V5h17.998zM6 10.949h1.488V8.102H6zm10.51 0H18V8.102h-1.49z" clip-rule="evenodd" /></svg></span></li>
+              <li class="logo-loop-item"><span class="logo-loop-node"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M22.106 5.68 12.5.135a1 1 0 0 0-.998 0L1.893 5.68a.84.84 0 0 0-.419.726v11.186c0 .3.16.577.42.727l9.607 5.547a1 1 0 0 0 .998 0l9.608-5.547a.84.84 0 0 0 .42-.727V6.407a.84.84 0 0 0-.42-.726zm-.603 1.176L12.228 22.92c-.063.108-.228.064-.228-.061V12.34a.59.59 0 0 0-.295-.51l-9.11-5.26c-.107-.062-.063-.228.062-.228h18.55c.264 0 .428.286.296.514" /></svg></span></li>
+              <li class="logo-loop-item"><span class="logo-loop-node"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M19.245 5.364c1.322 1.36 1.877 3.216 2.11 5.817.622 0 1.2.135 1.592.654l.73.964c.21.278.323.61.323.955v2.62c0 .339-.173.669-.453.868C20.239 19.602 16.157 21.5 12 21.5c-4.6 0-9.205-2.583-11.547-4.258-.28-.2-.452-.53-.453-.868v-2.62c0-.345.113-.679.321-.956l.73-.963c.392-.517.974-.654 1.593-.654l.029-.297c.25-2.446.81-4.213 2.082-5.52 2.461-2.54 5.71-2.851 7.146-2.864h.198c1.436.013 4.685.323 7.146 2.864m-7.244 4.328c-.284 0-.613.016-.962.05-.123.447-.305.85-.57 1.108-1.05 1.023-2.316 1.18-2.994 1.18-.638 0-1.306-.13-1.851-.464-.516.165-1.012.403-1.044.996a66 66 0 0 0-.063 2.884l-.002.48q-.002.844-.013 1.69c.002.326.204.63.51.765 2.482 1.102 4.83 1.657 6.99 1.657 2.156 0 4.504-.555 6.985-1.657a.85.85 0 0 0 .51-.766c.03-1.682.006-3.372-.076-5.053-.031-.596-.528-.83-1.046-.996-.546.333-1.212.464-1.85.464-.677 0-1.942-.157-2.993-1.18-.266-.258-.447-.661-.57-1.108a10 10 0 0 0-.96-.05zm-2.525 4.013c.539 0 .976.426.976.95v1.753c0 .525-.437.95-.976.95a.964.964 0 0 1-.976-.95v-1.752c0-.525.437-.951.976-.951m5 0c.539 0 .976.426.976.95v1.753c0 .525-.437.95-.976.95a.964.964 0 0 1-.976-.95v-1.752c0-.525.437-.951.976-.951M7.635 5.087c-1.05.102-1.935.438-2.385.906-.975 1.037-.765 3.668-.21 4.224.405.394 1.17.657 1.995.657h.09c.649-.013 1.785-.176 2.73-1.11.435-.41.705-1.433.675-2.47-.03-.834-.27-1.52-.63-1.813-.39-.336-1.275-.482-2.265-.394m6.465.394c-.36.292-.6.98-.63 1.813-.03 1.037.24 2.06.675 2.47.968.957 2.136 1.104 2.776 1.11h.044c.825 0 1.59-.263 1.995-.657.555-.556.765-3.187-.21-4.224-.45-.468-1.335-.804-2.385-.906-.99-.088-1.875.058-2.265.394M12 7.615c-.24 0-.525.015-.84.044.03.16.045.336.06.526l-.001.159a3 3 0 0 1-.014.25c.225-.022.425-.027.612-.028h.366c.187 0 .387.006.612.028-.015-.146-.015-.277-.015-.409.015-.19.03-.365.06-.526a9 9 0 0 0-.84-.044" /></svg></span></li>
+              <li class="logo-loop-item"><span class="logo-loop-node"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M16.793 10.358v3.867L7.236 18.82v-2.8l7.751-3.728-7.75-3.728V5.763z" /><path d="M19.608 0A4.39 4.39 0 0 1 24 4.392v15.216A4.39 4.39 0 0 1 19.608 24H4.392A4.39 4.39 0 0 1 0 19.608V4.392A4.39 4.39 0 0 1 4.392 0zM4.26 1.444A2.816 2.816 0 0 0 1.444 4.26v15.48a2.816 2.816 0 0 0 2.816 2.816h15.48a2.816 2.816 0 0 0 2.816-2.816V4.26a2.816 2.816 0 0 0-2.816-2.816z" clip-rule="evenodd" /></svg></span></li>
+              <li class="logo-loop-item"><span class="logo-loop-node"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M23.78 5.004h-.228a2.187 2.187 0 0 0-2.18 2.196v4.912c0 .98-.804 1.775-1.76 1.775a1.82 1.82 0 0 1-1.472-.773L13.168 5.95a2.2 2.2 0 0 0-1.81-.95c-1.134 0-2.154.972-2.154 2.173v4.94c0 .98-.797 1.775-1.76 1.775-.57 0-1.136-.289-1.472-.773L.408 5.098a.224.224 0 0 0-.408.13v4.284c0 .216.066.426.188.604l5.475 7.889c.324.466.8.812 1.351.938 1.377.316 2.645-.754 2.645-2.117V11.89c0-.98.787-1.775 1.76-1.775h.002c.586 0 1.135.288 1.472.773l4.972 7.163a2.15 2.15 0 0 0 1.81.95c1.158 0 2.151-.973 2.151-2.173v-4.939c0-.98.787-1.775 1.76-1.775h.194c.122 0 .22-.1.22-.222V5.225a.22.22 0 0 0-.22-.222z" clip-rule="evenodd" /></svg></span></li>
+              <li class="logo-loop-item"><span class="logo-loop-node"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M24 20.541H3.428v-3.426H0V3.4h24v17.14zM3.428 17.115h17.144V6.827H3.428zm8.573-5.196-2.425 2.424-2.424-2.424 2.424-2.424zm6.857-.001-2.424 2.423-2.425-2.423 2.425-2.425z" /></svg></span></li>
+              <li class="logo-loop-item"><span class="logo-loop-node"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M23.376 14.458v-4.056c0-2.304-1.003-4.154-2.748-5.075L11.612.574l-.046.086-.045.086c1.68.886 2.644 2.673 2.644 4.902v4.056a8 8 0 0 1-.014.454l-.005.061q-.007.122-.018.245l-.011.1-.01.076q-.011.102-.025.203l-.018.113-.01.058a10 10 0 0 1-.098.513l-.007.03a7 7 0 0 1-.074.294l-.024.086a8 8 0 0 1-.087.296l-.027.085a10 10 0 0 1-.111.323l-.033.085-.018.046q-.048.124-.098.248-.029.072-.061.145l-.007.017-.084.187q-.036.083-.077.165-.044.092-.089.182a9 9 0 0 1-.176.332q-.046.084-.094.167-.046.08-.095.16a6 6 0 0 1-.201.319c-.034.055-.07.107-.111.169l-.099.144a15 15 0 0 1-.34.457q-.06.076-.121.151l-.107.128-.007.008a7 7 0 0 1-.262.298l-.149.16-.116.12a10 10 0 0 1-.204.198l-.03.03-.072.069a9 9 0 0 1-.263.235l-.025.022-.029.026-.042.035-.22.18-.07.055-.018.013-.194.146q-.043.03-.086.063a8 8 0 0 1-.22.152l-.057.04a9 9 0 0 1-.293.185l-.062.037a10 10 0 0 1-.307.173l-.037.02-.196.103-.108.052-.012.006a6 6 0 0 1-.315.143l-.196.08-.035.014-.086.034q-.106.038-.215.075l-.039.014-.064.023a8 8 0 0 1-.323.097l-.63.173a7 7 0 0 1-.33.08l-.07.015a3 3 0 0 1-.157.032l-.065.011-.085.015a2 2 0 0 1-.194.027l-.085.01-.16.018-.034.003a5 5 0 0 1-.246.016h-.033a3 3 0 0 1-.155.005h-.106a3 3 0 0 1-.225-.007H4.86l-.15-.012-.066-.006-.187-.02-.04-.005a5 5 0 0 1-.219-.035l-.054-.01a7 7 0 0 1-.347-.082l-.03-.008-.038-.01a5 5 0 0 1-.269-.086l-.063-.023a4 4 0 0 1-.188-.073l-.071-.031-.016-.007-.16-.074-.026-.013-.014-.007-.671-.351.486.486h.016l8.995 4.742.093.048.03.014.02.01q.083.04.169.076l.016.008.073.032.195.076.022.008.03.012.014.004a5 5 0 0 0 .323.1l.027.007q.11.03.22.055l.018.004.027.006.066.013.088.016q.112.02.226.038l.042.004q.096.013.193.022l.126.012.06.003.05.002.098.005q.07.002.14.003h.12c.05 0 .1-.002.161-.005h.033l.07-.004.184-.014.033-.003.058-.005.108-.012.081-.01.08-.01.129-.021.082-.014.071-.012q.08-.015.16-.033l.066-.013.059-.013q.144-.033.287-.073l.63-.172a7 7 0 0 0 .397-.122l.04-.015q.112-.038.222-.078.047-.017.093-.037l.03-.012q.102-.04.2-.082l.128-.056.195-.09.021-.01.102-.05q.102-.051.202-.105l.037-.02.073-.038q.12-.067.24-.139l.026-.015a8 8 0 0 0 .322-.2l.065-.045 1.98.902a1.748 1.748 0 0 0 2.472-1.59v-7.33l.004.004z" opacity="0.5" /><path d="m11.617.576-.093-.047q-.024-.013-.05-.024l-.166-.077-.09-.04a4 4 0 0 0-.194-.074q-.026-.01-.053-.02l-.013-.005a5 5 0 0 0-.277-.088l-.07-.019a4 4 0 0 0-.219-.053q-.023-.005-.044-.012L10.253.1l-.057-.011a5 5 0 0 0-.225-.036L9.928.047 9.737.025 9.669.02 9.611.015 9.515.009 9.404.004Q9.329-.001 9.254 0h-.109c-.052 0-.106.004-.16.004L8.884.01 8.7.022l-.083.006h-.008q-.075.009-.15.019l-.12.014q-.084.013-.169.028-.056.008-.11.018a7 7 0 0 0-.572.133l-.63.172a8 8 0 0 0-.33.1Q6.473.53 6.42.549a13 13 0 0 0-.345.126l-.2.083-.128.055a12 12 0 0 0-.318.15 7 7 0 0 0-.311.163q-.122.068-.24.14a9 9 0 0 0-.35.218l-.016.01-.06.04a9 9 0 0 0-.51.37 13 13 0 0 0-.315.254l-.043.034-.01.007-.045.041q-.135.117-.268.24l-.106.101q-.105.1-.207.204l-.056.054-.063.067-.153.164-.12.133-.148.17q-.036.044-.073.086l-.043.053-.123.155-.118.151q-.06.08-.118.16l-.075.101-.038.056-.107.155-.11.164a10 10 0 0 0-.168.265q-.017.031-.037.063a12 12 0 0 0-.192.335l-.09.168q-.03.052-.057.105-.015.032-.032.065l-.092.188-.08.167-.083.192q-.026.057-.05.115-.011.025-.021.051-.052.124-.1.253l-.051.134q-.06.165-.113.33l-.02.057q0 .003-.002.007l-.008.026q-.047.15-.09.301l-.023.089q-.04.15-.075.301l-.007.03a8 8 0 0 0-.057.267l-.008.048q-.021.11-.038.223L.082 8.4q-.016.117-.029.234-.01.077-.017.154a7 7 0 0 0-.02.26q-.005.065-.009.13Q0 9.37 0 9.564v4.056c0 1.478.42 2.741 1.138 3.692A4.75 4.75 0 0 0 2.73 18.67l9.015 4.753c-1.656-.874-2.728-2.685-2.73-5.051v-4.056q0-.195.01-.39.004-.064.01-.128a6 6 0 0 1 .019-.261l.017-.155q.014-.115.029-.234l.026-.164q.019-.112.039-.223.029-.158.064-.313l.008-.031q.035-.15.075-.301l.023-.088q.042-.151.09-.302l.008-.025.021-.063q.053-.165.113-.33l.052-.134q.047-.127.1-.253.034-.084.07-.166a14 14 0 0 1 .164-.358q.044-.095.092-.188l.088-.172a9 9 0 0 1 .187-.338l.096-.164q.051-.085.104-.168l.1-.159a11 11 0 0 1 .567-.786l.123-.155.116-.139q.074-.086.148-.171a14 14 0 0 1 .272-.297 10 10 0 0 1 .432-.425q.132-.124.268-.241l.054-.048a10 10 0 0 1 .553-.435l.092-.068q.112-.08.226-.156.028-.02.06-.04a9 9 0 0 1 .362-.227q.12-.071.241-.139l.11-.058a8 8 0 0 1 .521-.256l.126-.056a8 8 0 0 1 .546-.208l.107-.037q.165-.054.33-.1l.63-.172q.143-.039.287-.072l.097-.02q.094-.022.187-.04l.114-.018q.082-.016.166-.028.06-.008.12-.014.08-.011.157-.019l.083-.006q.092-.008.184-.013.05-.003.101-.004l.16-.006h.11a3 3 0 0 1 .261.008l.153.01.067.007q.096.009.192.022l.043.005a5 5 0 0 1 .281.047l.141.03q.11.025.218.053l.07.019q.141.039.278.087l.067.025a4 4 0 0 1 .449.19l.143.072z" /></svg></span></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 4. Capabilities Section ==================== -->
+      <section class="cli-section" aria-labelledby="cli-capabilities">
+        <div class="section-heading">
+          <p data-i18n="caps.eyebrow">一个 CLI，三项能力</p>
+          <h2 id="cli-capabilities" data-i18n="caps.title">从终端到可玩的 Post</h2>
+        </div>
+
+        <div class="capabilities-grid">
+          <article class="capability-card">
+            <img class="capability-icon" src="./assets/cap-account.svg" alt="" width="80" height="81" aria-hidden="true" />
+            <h3 data-i18n="caps.c1.title">账号与 Credits</h3>
+            <p data-i18n="caps.c1.desc">安全登录，查看当前账号和剩余 Credits。</p>
+            <code>wanaka account --help</code>
+          </article>
+
+          <article class="capability-card">
+            <img class="capability-icon" src="./assets/cap-asset.svg" alt="" width="80" height="81" aria-hidden="true" />
+            <h3 data-i18n="caps.c2.title">游戏素材</h3>
+            <p data-i18n="caps.c2.desc">生成、查找和下载图片、动画、音频等游戏素材。</p>
+            <code>wanaka asset --help</code>
+          </article>
+
+          <article class="capability-card">
+            <img class="capability-icon" src="./assets/cap-post.svg" alt="" width="80" height="81" aria-hidden="true" />
+            <h3 data-i18n="caps.c3.title">游戏 Post</h3>
+            <p data-i18n="caps.c3.desc">上传 H5 成品和封面，创建 Post，选择电脑或手机平台，持续更新游戏。</p>
+            <code>wanaka post --help</code>
+          </article>
+        </div>
+      </section>
+
+      <!-- ==================== 5. Workflow Section ==================== -->
+      <section class="cli-section" aria-labelledby="cli-start">
+        <div class="section-heading">
+          <p data-i18n="workflow.eyebrow">开始使用</p>
+          <h2 id="cli-start" data-i18n="workflow.title">从一个想法，到一个可分享的游戏</h2>
+        </div>
+
+        <div class="workflow-grid">
+          <article class="workflow-step">
+            <div class="step-heading"><span>01</span><h3 data-i18n="workflow.s1.title">连接账号</h3></div>
+            <p data-i18n="workflow.s1.desc">在浏览器中完成授权，然后确认账号和 Credits。</p>
+            <pre tabindex="0"><code>wanaka account login
+wanaka account status</code></pre>
+          </article>
+
+          <article class="workflow-step">
+            <div class="step-heading"><span>02</span><h3 data-i18n="workflow.s2.title">制作游戏</h3></div>
+            <p data-i18n="workflow.s2.desc">让 Agent 制作游戏，需要素材时查看可用的生成类型。</p>
+            <pre tabindex="0"><code>wanaka asset generate --schema
+wanaka asset list</code></pre>
+          </article>
+
+          <article class="workflow-step">
+            <div class="step-heading"><span>03</span><h3 data-i18n="workflow.s3.title">发布到 Wanaka</h3></div>
+            <p data-i18n="workflow.s3.desc">准备好 H5 成品和封面，创建 Post，并选择游戏支持的设备。</p>
+            <pre tabindex="0"><code>wanaka post create --dir ./dist --title "My game" --cover ./cover.png --platform pc,mobile</code></pre>
+          </article>
+        </div>
+
+        <div class="continue-card">
+          <div>
+            <h3 data-i18n="workflow.cont.title">继续完善同一个游戏</h3>
+            <p data-i18n="workflow.cont.desc">更新已有 Post。另一个 Agent 任务可以通过 wanaka.json，或 post list 和 post get 找到游戏并继续操作。</p>
+          </div>
+          <pre tabindex="0"><code>wanaka post update --dir ./dist
+wanaka post get</code></pre>
+        </div>
+      </section>
+
+      <!-- ==================== 6. FAQ Section (Native Exclusive Accordion) ==================== -->
+      <section class="faq-section" aria-labelledby="cli-faq-title">
+        <div class="faq-inner">
+          <div class="faq-intro">
+            <p class="faq-eyebrow" data-i18n="faq.eyebrow">支持与说明</p>
+            <h2 id="cli-faq-title" class="faq-title" data-i18n="faq.title">你可能想知道</h2>
+            <p class="faq-help"><span data-i18n="faq.helpPrefix">需要帮助？</span><a class="faq-help-link" href="https://discord.gg/wanaka" target="_blank" rel="noreferrer" data-i18n="faq.helpLink">加入我们的 Discord 频道</a><span data-i18n="faq.helpSuffix">提问交流。</span></p>
+            <img class="faq-guide" src="./assets/wana-faq-pixel-cat.png" alt="Wana FAQ 像素侦探猫" width="364" height="364" />
+          </div>
+
+          <div class="faq-list">
+            <details class="faq-item" name="wanaka-faq" open>
+              <summary class="faq-question">
+                <span class="faq-question-index">01</span>
+                <span class="faq-question-text" data-i18n="faq.q1">需要 Node.js 或 MCP 服务吗？</span>
+                <span class="faq-chevron" aria-hidden="true">
+                  <svg viewBox="0 0 16 16"><path d="M3.5 6 8 10.5 12.5 6" /></svg>
+                </span>
+              </summary>
+              <div class="faq-answer-wrap">
+                <p class="faq-answer" data-i18n="faq.a1">不需要。安装脚本会下载适合你系统的原生 CLI，无需 Node.js、Go 或 MCP 服务。</p>
+              </div>
+            </details>
+
+            <details class="faq-item" name="wanaka-faq">
+              <summary class="faq-question">
+                <span class="faq-question-index">02</span>
+                <span class="faq-question-text" data-i18n="faq.q2">Agent 怎么知道有哪些命令？</span>
+                <span class="faq-chevron" aria-hidden="true">
+                  <svg viewBox="0 0 16 16"><path d="M3.5 6 8 10.5 12.5 6" /></svg>
+                </span>
+              </summary>
+              <div class="faq-answer-wrap">
+                <p class="faq-answer" data-i18n="faq.a2">安装脚本会为检测到的 Agent 配置配套 skill。重启 Agent 或重新加载 skill 即可；之后安装了新的 Agent，可以运行 wanaka setup。</p>
+              </div>
+            </details>
+
+            <details class="faq-item" name="wanaka-faq">
+              <summary class="faq-question">
+                <span class="faq-question-index">03</span>
+                <span class="faq-question-text" data-i18n="faq.q3">需要上传什么？</span>
+                <span class="faq-chevron" aria-hidden="true">
+                  <svg viewBox="0 0 16 16"><path d="M3.5 6 8 10.5 12.5 6" /></svg>
+                </span>
+              </summary>
+              <div class="faq-answer-wrap">
+                <p class="faq-answer" data-i18n="faq.a3">包含 index.html 的 H5 成品目录和封面图。创建时封面必填，更新时可选。不会上传源代码，这类 Post 不支持 Remix。</p>
+              </div>
+            </details>
+
+            <details class="faq-item" name="wanaka-faq">
+              <summary class="faq-question">
+                <span class="faq-question-index">04</span>
+                <span class="faq-question-text" data-i18n="faq.q4">如何更新 CLI？发布后怎么查看状态？</span>
+                <span class="faq-chevron" aria-hidden="true">
+                  <svg viewBox="0 0 16 16"><path d="M3.5 6 8 10.5 12.5 6" /></svg>
+                </span>
+              </summary>
+              <div class="faq-answer-wrap">
+                <p class="faq-answer" data-i18n="faq.a4">运行 wanaka update 更新 CLI 和 skill。Post 的创建和更新会提交审核，可通过 post get 查看发布状态和审核结果。</p>
+              </div>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== 7. Footer (#C0F000 Wanaka Electric Lime) ==================== -->
+    <footer class="cli-footer">
+      <div class="footer-main">
+        <div class="footer-content">
+          <div class="footer-brand">
+            <img class="wanaka-logo-footer" src="./assets/wanaka-logo-footer.png" alt="Wanaka" width="210" height="43" />
+            <p class="footer-statement" data-i18n="footer.statement">与 AI 协作者一起构建可玩的游戏世界、机制、场景和角色。</p>
+            <p class="footer-tagline" data-i18n="footer.tagline">AI 游戏世界、系统和可玩的想法。</p>
+            <p class="footer-contact">
+              <span class="footer-contact-label" data-i18n="footer.supportLabel">支持</span>
+              <a class="footer-contact-link" href="mailto:support@wanaka.world">support@wanaka.world</a>
+            </p>
+          </div>
+
+          <div class="footer-directory">
+            <section>
+              <h2 class="footer-col-title" data-i18n="footer.col1">游戏开发功能</h2>
+              <ul class="footer-links footer-links-2col">
+                <li><a href="#top" data-i18n="footer.l1">AI 游戏开发</a></li>
+                <li><a href="#top" data-i18n="footer.l2">AI 游戏智能体</a></li>
+                <li><a href="#top" data-i18n="footer.l3">AI 游戏制作器</a></li>
+                <li><a href="#top" data-i18n="footer.l4">文本生成游戏</a></li>
+                <li><a href="#top" data-i18n="footer.l5">游戏原型</a></li>
+                <li><a href="#top" data-i18n="footer.l6">游戏角色</a></li>
+                <li><a href="#top" data-i18n="footer.l7">视觉小说制作器</a></li>
+                <li><a href="#top" data-i18n="footer.l8">叙事游戏</a></li>
+                <li><a href="#top" data-i18n="footer.l9">游戏设计</a></li>
+              </ul>
+            </section>
+
+            <section>
+              <h2 class="footer-col-title" data-i18n="footer.col2">学习</h2>
+              <ul class="footer-links">
+                <li><a href="#top" data-i18n="footer.l10">Wanaka V2 发布</a></li>
+                <li><a href="#top" data-i18n="footer.l11">功能概览</a></li>
+                <li><a href="#top" data-i18n="footer.l12">从对话到游戏</a></li>
+                <li><a href="#top" data-i18n="footer.l13">Prompt 遵循指南</a></li>
+              </ul>
+            </section>
+
+            <section>
+              <h2 class="footer-col-title" data-i18n="footer.col3">探索</h2>
+              <ul class="footer-links">
+                <li><a href="#top" data-i18n="footer.l14">博客</a></li>
+                <li><a href="#top" data-i18n="footer.l15">战斗系统</a></li>
+                <li><a href="#top" data-i18n="footer.l16">游戏 UI 设计</a></li>
+                <li><a href="#top" data-i18n="footer.l17">游戏机制</a></li>
+                <li><a href="#top" data-i18n="footer.l18">关于我们</a></li>
+                <li><a href="#top" data-i18n="footer.l19">发现游戏</a></li>
+              </ul>
+            </section>
+          </div>
+        </div>
+
+        <div class="footer-lower">
+          <p class="footer-meta" data-i18n="footer.meta">欢迎创意 AI 游戏项目。</p>
+          <div class="social-links" aria-label="社交链接">
+            <a class="social-btn" href="https://discord.gg/wanaka" target="_blank" rel="noreferrer" aria-label="Discord">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.37a19.8 19.8 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.3 18.3 0 0 0-5.487 0 12.6 12.6 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.7 19.7 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.08.08 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.8 19.8 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.06.06 0 0 0-.031-.028M8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419s.956-2.419 2.157-2.419c1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418m7.975 0c-1.183 0-2.157-1.085-2.157-2.419s.955-2.419 2.157-2.419c1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418" /></svg>
+            </a>
+            <a class="social-btn" href="https://x.com/wanakaworld" target="_blank" rel="noreferrer" aria-label="X">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z" /></svg>
+            </a>
+            <a class="social-btn" href="https://instagram.com" target="_blank" rel="noreferrer" aria-label="Instagram">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="20" x="2" y="2" rx="5" ry="5" /><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" /><line x1="17.5" x2="17.51" y1="6.5" y2="6.5" /></svg>
+            </a>
+            <a class="social-btn" href="https://youtube.com" target="_blank" rel="noreferrer" aria-label="YouTube">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" /><path d="m10 15 5-3-5-3z" /></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <div class="footer-bottom-inner">
+          <p class="footer-copyright" data-i18n="footer.copyright">© 2026 Wanaka. 保留所有权利。</p>
+          <div class="footer-legal">
+            <a href="#top" data-i18n="footer.legal1">使用条款</a>
+            <a href="#top" data-i18n="footer.legal2">隐私声明</a>
+            <a href="#top" data-i18n="footer.legal3">购买条款</a>
+            <a href="#top" data-i18n="footer.legal4">免责声明</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Lightweight Preview Dialog for Try Example / ZIP Upload / Link Preview -->
+  <dialog id="preview-dialog" class="preview-dialog" aria-labelledby="preview-dialog-title">
+    <div class="preview-dialog-head">
+      <div class="preview-dialog-meta">
+        <span class="preview-dot"></span>
+        <strong id="preview-dialog-title">Coast Racer · 试玩预览</strong>
+      </div>
+      <button id="preview-dialog-close" class="preview-close-btn" type="button" aria-label="关闭预览">✕</button>
+    </div>
+    <div class="preview-dialog-body">
+      <img id="preview-dialog-img" src="./assets/coast-racer-thumb.png" alt="" class="preview-hero-img" />
+      <p id="preview-dialog-desc" class="preview-dialog-desc">这是一个示例 H5 游戏预览包，包含根目录 index.html 与封面素材。</p>
+      <div class="preview-dialog-actions">
+        <button id="preview-dialog-ok" class="cta-pill-btn" type="button">知道了</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
