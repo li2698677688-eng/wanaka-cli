@@ -131,7 +131,7 @@ body {
   top: 0;
   left: 0;
   right: 0;
-  height: clamp(720px, 56.25vw, 840px);
+  height: clamp(740px, 57vw, 860px);
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
@@ -145,9 +145,9 @@ body {
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(0, 0, 0, 0.28) 0%,
+    rgba(0, 0, 0, 0.24) 0%,
     rgba(0, 0, 0, 0) 9%,
-    rgba(0, 0, 0, 0) 89%,
+    rgba(0, 0, 0, 0) 91%,
     #000000 100%
   );
 }
@@ -367,8 +367,8 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 558px;
-  padding: 86px 24px 72px;
+  min-height: 590px;
+  padding: 58px 24px 128px;
   text-align: center;
 }
 
