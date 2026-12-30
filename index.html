@@ -3,71 +3,74 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Wanaka CLI — 用你熟悉的 Agent 做游戏，发布到 Wanaka</title>
-  <meta name="description" content="让你的 Agent 接入 Wanaka：通过 CLI、本地 ZIP 或粘贴游戏链接，一键发布可玩的 H5 游戏到 Wanaka。" />
+  <title>Wanaka CLI — 将你的游戏接入 Wanaka，用 Wanaka 发布你的游戏</title>
+  <meta name="description" content="将你的游戏接入 Wanaka：通过 Agent CLI、手动安装、上传本地 ZIP 或粘贴游戏链接，一键发布可玩的 H5 游戏到 Wanaka。" />
   <link rel="icon" type="image/png" href="./assets/wana-hero-mascot.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Pixelify+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <div class="cli-page">
-    <!-- ==================== 1. Header ==================== -->
-    <header class="cli-header">
-      <a href="#top" class="cli-brand" aria-label="Wanaka Home">
-        <img class="wanaka-logo-header" src="./assets/wanaka-logo-header.png" alt="Wanaka" width="166" height="34" />
-        <span class="cli-label">CLI</span>
-      </a>
+  <div class="cli-page" id="top">
+    <!-- ==================== Shared ASCII Dot-Matrix Backdrop Zone (Header + Hero + Marquee Top) ==================== -->
+    <div id="hero-backdrop-zone" class="hero-backdrop-zone">
+      <!-- Live Interactive Creation-of-Adam ASCII Dot-Matrix Canvas with Click Water Ripples -->
+      <div id="hero-bg" class="hero-bg" data-paused="false" aria-hidden="true"></div>
 
-      <div class="cli-header-links">
-        <div class="lang-switcher">
-          <button
-            id="lang-trigger"
-            class="lang-trigger"
-            type="button"
-            aria-haspopup="menu"
-            aria-expanded="false"
-            aria-label="切换语言 / Switch language"
-            commandfor="lang-popover"
-            command="toggle-popover"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 48 48" class="lang-icon" aria-hidden="true">
-              <path fill="currentColor" fill-rule="evenodd" d="M14.956 4.034c-.256-.336-.712-.418-1.097-.244l-3.85 1.75c-.469.213-.559.847-.204 1.22.995 1.044 1.756 2.25 2.285 3.239H2a1 1 0 0 0-1 1v3.6a1 1 0 0 0 1 1h3.853c.823 4.848 2.983 8.513 5.4 11.27-2.635 1.971-5.997 3.8-9.74 5.25-.543.21-.807.834-.565 1.365L2.59 37.1a.983.983 0 0 0 1.308.492c4.099-1.911 7.978-4.474 11.102-7.11a51 51 0 0 0 5.283 3.89l1.458-5.51a34 34 0 0 1-3.004-2c2.346-2.757 4.252-6.42 4.963-11.263h1.552l1.482-5.6h-8.9c-.652-1.81-1.714-4.43-2.88-5.965M15 23.417c1.975-2.284 3.14-4.664 3.665-7.818h-7.33c.524 3.154 1.69 5.534 3.665 7.818M39.197 9.743A1 1 0 0 0 38.23 9h-6.46a1 1 0 0 0-.967.744l-8.537 32.251A.8.8 0 0 0 23.039 43h4.002a1.2 1.2 0 0 0 1.17-.936L30.032 34h9.936l1.82 8.064A1.2 1.2 0 0 0 42.96 43h4.002a.8.8 0 0 0 .773-1.005zM35 12l3.839 17H31.16z" clip-rule="evenodd" />
-            </svg>
-            <span id="lang-label">简体中文</span>
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lang-chevron" aria-hidden="true">
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </button>
+      <!-- ==================== 1. Header ==================== -->
+      <header class="cli-header">
+        <a href="#top" class="cli-brand" aria-label="Wanaka Home">
+          <img class="wanaka-logo-header" src="./assets/wanaka-logo-header.png" alt="Wanaka" width="166" height="34" />
+        </a>
 
-          <div id="lang-popover" class="lang-popover" popover="auto">
-            <div focusgroup="menu nomemory" aria-labelledby="lang-trigger">
-              <div role="group" aria-label="Language">
-                <button class="lang-item" type="button" role="menuitemradio" aria-checked="false" data-lang="en" data-lang-name="English">
-                  <span class="lang-item-meta"><span class="lang-item-name">English</span><span class="lang-item-code">en</span></span>
-                </button>
-                <button class="lang-item" type="button" role="menuitemradio" aria-checked="false" data-lang="ja" data-lang-name="日本語">
-                  <span class="lang-item-meta"><span class="lang-item-name">日本語</span><span class="lang-item-code">ja</span></span>
-                </button>
-                <button class="lang-item" type="button" role="menuitemradio" aria-checked="true" data-lang="zh-CN" data-lang-name="简体中文">
-                  <span class="lang-item-meta"><span class="lang-item-name">简体中文</span><span class="lang-item-code">zh-CN</span></span>
-                </button>
-                <button class="lang-item" type="button" role="menuitemradio" aria-checked="false" data-lang="zh-TW" data-lang-name="繁體中文">
-                  <span class="lang-item-meta"><span class="lang-item-name">繁體中文</span><span class="lang-item-code">zh-TW</span></span>
-                </button>
+        <div class="cli-header-links">
+          <div class="lang-switcher">
+            <button
+              id="lang-trigger"
+              class="lang-trigger"
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-label="切换语言 / Switch language"
+              commandfor="lang-popover"
+              command="toggle-popover"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="lang-icon" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                <path d="M2 12h20" />
+              </svg>
+              <span id="lang-label">简体中文</span>
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lang-chevron" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+
+            <div id="lang-popover" class="lang-popover" popover="auto">
+              <div focusgroup="menu nomemory" aria-labelledby="lang-trigger">
+                <div role="group" aria-label="Language">
+                  <button class="lang-item" type="button" role="menuitemradio" aria-checked="false" data-lang="en" data-lang-name="English">
+                    <span class="lang-item-meta"><span class="lang-item-name">English</span><span class="lang-item-code">en</span></span>
+                  </button>
+                  <button class="lang-item" type="button" role="menuitemradio" aria-checked="false" data-lang="ja" data-lang-name="日本語">
+                    <span class="lang-item-meta"><span class="lang-item-name">日本語</span><span class="lang-item-code">ja</span></span>
+                  </button>
+                  <button class="lang-item" type="button" role="menuitemradio" aria-checked="true" data-lang="zh-CN" data-lang-name="简体中文">
+                    <span class="lang-item-meta"><span class="lang-item-name">简体中文</span><span class="lang-item-code">zh-CN</span></span>
+                  </button>
+                  <button class="lang-item" type="button" role="menuitemradio" aria-checked="false" data-lang="zh-TW" data-lang-name="繁體中文">
+                    <span class="lang-item-meta"><span class="lang-item-name">繁體中文</span><span class="lang-item-code">zh-TW</span></span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
-    </header>
+      </header>
 
-    <main id="top">
-      <!-- ==================== 2. Hero Section (Interactive ASCII Dot-Matrix + Click Water Ripples) ==================== -->
+      <!-- ==================== 2. Hero Section ==================== -->
       <section class="cli-hero" id="hero-section" aria-labelledby="cli-title">
-        <div id="hero-bg" class="hero-bg" data-paused="false" aria-hidden="true"></div>
-
         <button id="motion-toggle" class="hero-motion-btn" type="button" aria-label="暂停背景动画" title="暂停/播放背景动画">
           <svg id="icon-pause" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="14" y="3" width="5" height="18" rx="1" />
@@ -78,25 +81,13 @@
           </svg>
         </button>
 
-        <div class="hero-mascot" aria-hidden="true">
-          <img src="./assets/wana-hero-mascot.png" alt="" width="80" height="80" />
-        </div>
-
-        <div class="hero-eyebrow">
-          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 19h8" />
-            <path d="m4 17 6-6-6-6" />
-          </svg>
-          <span data-i18n="hero.eyebrow">让你的 Agent 接入 Wanaka</span>
-        </div>
-
         <h1 id="cli-title">
-          <span class="hero-title-main" data-i18n="hero.title1">用你熟悉的 Agent 做游戏</span>
-          <span class="hero-title-accent" data-i18n="hero.title2">发布到 Wanaka</span>
+          <span class="hero-title-line" data-i18n="hero.title1">将你的游戏接入Wanaka</span>
+          <span class="hero-title-line" data-i18n="hero.title2">用Wanaka发布你的游戏</span>
         </h1>
 
         <div class="cli-installer" id="install">
-          <!-- 4-Mode Unified Pixel Tab Bar -->
+          <!-- 4-Mode Unified Pill Tab Bar (White Active Pill / Black Ink) -->
           <div class="tab-list" role="tablist" aria-label="接入方式">
             <button class="tab-btn" role="tab" aria-selected="true" data-method-tab="agent">
               <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="none" viewBox="0 0 32 32" aria-hidden="true">
@@ -118,16 +109,19 @@
               <span data-i18n="tabs.manual">手动安装</span>
             </button>
 
-            <button class="tab-btn tab-btn-lime" role="tab" aria-selected="false" data-method-tab="upload">
-              <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="none" viewBox="0 0 32 32" aria-hidden="true">
-                <path fill="currentColor" d="M14 4h4v2h-4zM12 6h8v2h-8zM10 8h4v2h-4zM18 8h4v2h-4zM8 10h4v2H8zM14 10h4v2h-4zM20 10h4v2h-4zM14 12h4v2h-4zM14 14h4v2h-4zM14 16h4v2h-4zM14 18h4v2h-4zM4 20h4v2H4zM14 20h4v2h-4zM24 20h4v2h-4zM4 22h4v2H4zM24 22h4v2h-4zM4 24h4v2H4zM24 24h4v2h-4zM4 26h24v2H4zM4 28h24v2H4z" />
+            <button class="tab-btn" role="tab" aria-selected="false" data-method-tab="upload">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" x2="12" y1="3" y2="15" />
               </svg>
               <span data-i18n="tabs.upload">上传本地文件</span>
             </button>
 
-            <button class="tab-btn tab-btn-lime" role="tab" aria-selected="false" data-method-tab="link">
-              <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="none" viewBox="0 0 32 32" aria-hidden="true">
-                <path fill="currentColor" d="M4 10h8v2H4zM20 10h8v2h-8zM2 12h2v2H2zM12 12h2v2h-2zM18 12h2v2h-2zM28 12h2v2h-2zM2 14h2v2H2zM10 14h12v2H10zM28 14h2v2h-2zM2 16h2v2H2zM10 16h12v2H10zM28 16h2v2h-2zM2 18h2v2H2zM12 18h2v2h-2zM18 18h2v2h-2zM28 18h2v2h-2zM4 20h8v2H4zM20 20h8v2h-8z" />
+            <button class="tab-btn" role="tab" aria-selected="false" data-method-tab="link">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
               </svg>
               <span data-i18n="tabs.link">粘贴链接</span>
             </button>
@@ -141,7 +135,7 @@
             </div>
 
             <!-- Mode 1 & 2: CLI Copy Block -->
-            <div id="copy-block" class="copy-block" data-multiline="false">
+            <div id="copy-block" class="copy-block" data-mode="agent" data-multiline="false">
               <pre tabindex="0"><code id="copy-code">帮我按照 https://cdn.wanaka.fun/cli/install.md 安装 Wanaka CLI 和配套 skill。验证安装成功后，引导我登录账号。</code></pre>
               <button id="copy-btn" class="cta-pill-btn" type="button" aria-label="复制提示词">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -152,52 +146,47 @@
               </button>
             </div>
 
-            <!-- Mode 3: Upload Local ZIP Dropzone -->
-            <div id="upload-block" class="action-bar action-bar-dropzone" hidden>
+            <!-- Mode 3: Upload Local ZIP Full-Pill Dashed Dropzone -->
+            <div id="upload-block" class="upload-pill-bar" hidden>
               <input id="zip-file-input" type="file" accept=".zip,application/zip" hidden />
-              <div class="action-bar-left">
-                <div class="pixel-icon-well" aria-hidden="true">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" viewBox="0 0 32 32">
-                    <path fill="currentColor" d="M14 4h4v2h-4zM12 6h8v2h-8zM10 8h4v2h-4zM18 8h4v2h-4zM8 10h4v2H8zM14 10h4v2h-4zM20 10h4v2h-4zM14 12h4v2h-4zM14 14h4v2h-4zM14 16h4v2h-4zM14 18h4v2h-4zM4 20h4v2H4zM14 20h4v2h-4zM24 20h4v2h-4zM4 22h4v2H4zM24 22h4v2h-4zM4 24h4v2H4zM24 24h4v2h-4zM4 26h24v2H4zM4 28h24v2H4z" />
+              <div class="upload-bar-left">
+                <div class="icon-well" aria-hidden="true">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="17 8 12 3 7 8" />
+                    <line x1="12" x2="12" y1="3" y2="15" />
                   </svg>
                 </div>
-                <div class="action-bar-copy">
-                  <p id="upload-title" class="action-bar-primary" data-i18n="upload.title">拖入你的游戏 ZIP 到这里</p>
-                  <p id="upload-sub" class="action-bar-secondary" data-i18n="upload.sub">ZIP 根目录需包含 index.html，支持本地 H5 游戏包直接预览试玩。</p>
+                <div class="upload-bar-copy">
+                  <p id="upload-title" class="upload-bar-primary" data-i18n="upload.title">拖入你的游戏 ZIP 到这里</p>
+                  <p id="upload-sub" class="upload-bar-secondary" data-i18n="upload.sub">ZIP 根目录需包含 index.html，支持本地 H5 游戏包直接预览试玩。</p>
                 </div>
               </div>
               <button id="choose-zip-btn" class="cta-pill-btn" type="button">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 32 32" aria-hidden="true">
-                  <path fill="currentColor" d="M14 4h4v2h-4zM12 6h8v2h-8zM10 8h4v2h-4zM18 8h4v2h-4zM8 10h4v2H8zM14 10h4v2h-4zM20 10h4v2h-4zM14 12h4v2h-4zM14 14h4v2h-4zM14 16h4v2h-4zM14 18h4v2h-4zM4 20h4v2H4zM14 20h4v2h-4zM24 20h4v2h-4zM4 22h4v2H4zM24 22h4v2h-4zM4 24h4v2H4zM24 24h4v2h-4zM4 26h24v2H4zM4 28h24v2H4z" />
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" x2="12" y1="3" y2="15" />
                 </svg>
                 <span class="cta-pill-label" data-i18n="upload.cta">选择 ZIP</span>
               </button>
             </div>
 
-            <!-- Mode 4: Paste Game URL / ZIP Link -->
-            <form id="link-block" class="action-bar action-bar-link" hidden novalidate>
-              <div class="action-bar-left">
-                <div class="pixel-icon-well" aria-hidden="true">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" viewBox="0 0 32 32">
-                    <path fill="currentColor" d="M4 10h8v2H4zM20 10h8v2h-8zM2 12h2v2H2zM12 12h2v2h-2zM18 12h2v2h-2zM28 12h2v2h-2zM2 14h2v2H2zM10 14h12v2H10zM28 14h2v2h-2zM2 16h2v2H2zM10 16h12v2H10zM28 16h2v2h-2zM2 18h2v2H2zM12 18h2v2h-2zM18 18h2v2h-2zM28 18h2v2h-2zM4 20h8v2H4zM20 20h8v2h-8z" />
-                  </svg>
-                </div>
-                <div class="action-bar-copy action-bar-copy-input">
-                  <input
-                    id="game-url-input"
-                    class="url-inline-input"
-                    type="url"
-                    autocomplete="off"
-                    spellcheck="false"
-                    aria-label="游戏网址或 ZIP 链接"
-                    placeholder="粘贴游戏网址或 ZIP 链接（https://...）"
-                  />
-                  <p class="action-bar-secondary" data-i18n="link.sub">网页链接保留在原站，仅 ZIP 文件会托管到 Wanaka。</p>
-                </div>
-              </div>
+            <!-- Mode 4: Paste Game URL / ZIP Link (Single-Line Rounded Pill) -->
+            <form id="link-block" class="link-pill-bar" hidden novalidate>
+              <input
+                id="game-url-input"
+                class="url-inline-input"
+                type="url"
+                autocomplete="off"
+                spellcheck="false"
+                aria-label="粘贴游戏网址或 ZIP 链接"
+                placeholder="https://..."
+              />
               <button id="paste-link-btn" class="cta-pill-btn" type="submit">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 32 32" aria-hidden="true">
-                  <path fill="currentColor" d="M4 10h8v2H4zM20 10h8v2h-8zM2 12h2v2H2zM12 12h2v2h-2zM18 12h2v2h-2zM28 12h2v2h-2zM2 14h2v2H2zM10 14h12v2H10zM28 14h2v2h-2zM2 16h2v2H2zM10 16h12v2H10zM28 16h2v2h-2zM2 18h2v2H2zM12 18h2v2h-2zM18 18h2v2h-2zM28 18h2v2h-2zM4 20h8v2H4zM20 20h8v2h-8z" />
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+                  <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
                 </svg>
                 <span class="cta-pill-label" data-i18n="link.cta">粘贴链接</span>
               </button>
@@ -250,12 +239,14 @@
             </ul>
           </div>
         </div>
+        <div class="agents-divider" aria-hidden="true"></div>
       </section>
+    </div>
 
+    <main>
       <!-- ==================== 4. Capabilities Section ==================== -->
-      <section class="cli-section" aria-labelledby="cli-capabilities">
+      <section class="cli-section cli-section-caps" aria-labelledby="cli-capabilities">
         <div class="section-heading">
-          <p data-i18n="caps.eyebrow">一个 CLI，三项能力</p>
           <h2 id="cli-capabilities" data-i18n="caps.title">从终端到可玩的 Post</h2>
         </div>
 
@@ -284,29 +275,28 @@
       </section>
 
       <!-- ==================== 5. Workflow Section ==================== -->
-      <section class="cli-section" aria-labelledby="cli-start">
+      <section class="cli-section cli-section-workflow" aria-labelledby="cli-start">
         <div class="section-heading">
-          <p data-i18n="workflow.eyebrow">开始使用</p>
           <h2 id="cli-start" data-i18n="workflow.title">从一个想法，到一个可分享的游戏</h2>
         </div>
 
         <div class="workflow-grid">
           <article class="workflow-step">
-            <div class="step-heading"><span>01</span><h3 data-i18n="workflow.s1.title">连接账号</h3></div>
+            <div class="step-heading"><span class="step-num">01</span><h3 data-i18n="workflow.s1.title">连接账号</h3></div>
             <p data-i18n="workflow.s1.desc">在浏览器中完成授权，然后确认账号和 Credits。</p>
             <pre tabindex="0"><code>wanaka account login
 wanaka account status</code></pre>
           </article>
 
           <article class="workflow-step">
-            <div class="step-heading"><span>02</span><h3 data-i18n="workflow.s2.title">制作游戏</h3></div>
+            <div class="step-heading"><span class="step-num">02</span><h3 data-i18n="workflow.s2.title">制作游戏</h3></div>
             <p data-i18n="workflow.s2.desc">让 Agent 制作游戏，需要素材时查看可用的生成类型。</p>
             <pre tabindex="0"><code>wanaka asset generate --schema
 wanaka asset list</code></pre>
           </article>
 
           <article class="workflow-step">
-            <div class="step-heading"><span>03</span><h3 data-i18n="workflow.s3.title">发布到 Wanaka</h3></div>
+            <div class="step-heading"><span class="step-num">03</span><h3 data-i18n="workflow.s3.title">发布到 Wanaka</h3></div>
             <p data-i18n="workflow.s3.desc">准备好 H5 成品和封面，创建 Post，并选择游戏支持的设备。</p>
             <pre tabindex="0"><code>wanaka post create --dir ./dist --title "My game" --cover ./cover.png --platform pc,mobile</code></pre>
           </article>
@@ -389,12 +379,12 @@ wanaka post get</code></pre>
       </section>
     </main>
 
-    <!-- ==================== 7. Footer (#C0F000 Wanaka Electric Lime) ==================== -->
+    <!-- ==================== 7. Dark Monochrome Footer (#111111 + #09090B) ==================== -->
     <footer class="cli-footer">
       <div class="footer-main">
         <div class="footer-content">
           <div class="footer-brand">
-            <img class="wanaka-logo-footer" src="./assets/wanaka-logo-footer.png" alt="Wanaka" width="210" height="43" />
+            <img class="wanaka-logo-footer" src="./assets/wanaka-logo-header.png" alt="Wanaka" width="210" height="43" />
             <p class="footer-statement" data-i18n="footer.statement">与 AI 协作者一起构建可玩的游戏世界、机制、场景和角色。</p>
             <p class="footer-tagline" data-i18n="footer.tagline">AI 游戏世界、系统和可玩的想法。</p>
             <p class="footer-contact">
@@ -476,7 +466,7 @@ wanaka post get</code></pre>
     </footer>
   </div>
 
-  <!-- Lightweight Preview Dialog for Try Example / ZIP Upload / Link Preview -->
+  <!-- Lightweight Preview Dialog for Try Coast Racer -->
   <dialog id="preview-dialog" class="preview-dialog" aria-labelledby="preview-dialog-title">
     <div class="preview-dialog-head">
       <div class="preview-dialog-meta">
@@ -487,7 +477,7 @@ wanaka post get</code></pre>
     </div>
     <div class="preview-dialog-body">
       <img id="preview-dialog-img" src="./assets/coast-racer-thumb.png" alt="" class="preview-hero-img" />
-      <p id="preview-dialog-desc" class="preview-dialog-desc">这是一个示例 H5 游戏预览包，包含根目录 index.html 与封面素材。</p>
+      <p id="preview-dialog-desc" class="preview-dialog-desc">示例 H5 游戏包已就绪：根目录包含 index.html 与封面图，可直接通过 CLI 或 ZIP 上传发布至 Wanaka。</p>
       <div class="preview-dialog-actions">
         <button id="preview-dialog-ok" class="cta-pill-btn" type="button">知道了</button>
       </div>

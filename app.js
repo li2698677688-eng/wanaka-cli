@@ -1,14 +1,13 @@
 import { mountTerminalWorld } from './terminal-world.js';
 
 /* ==========================================================================
-   1. Multi-Language Dictionary (Concise Native English + Full zh-CN / zh-TW / ja)
+   1. Multi-Language Dictionary (Synced to Latest Figma 53058:147988 + Concise EN)
    ========================================================================== */
 const I18N = {
   'zh-CN': {
-    pageTitle: 'Wanaka CLI — 用你熟悉的 Agent 做游戏，发布到 Wanaka',
-    'hero.eyebrow': '让你的 Agent 接入 Wanaka',
-    'hero.title1': '用你熟悉的 Agent 做游戏',
-    'hero.title2': '发布到 Wanaka',
+    pageTitle: 'Wanaka CLI — 将你的游戏接入 Wanaka，用 Wanaka 发布你的游戏',
+    'hero.title1': '将你的游戏接入Wanaka',
+    'hero.title2': '用Wanaka发布你的游戏',
     'tabs.agent': '通过你的 Agent 安装',
     'tabs.manual': '手动安装',
     'tabs.upload': '上传本地文件',
@@ -23,18 +22,16 @@ const I18N = {
     'upload.cta': '选择 ZIP',
     'upload.ready': (name, kb) => `已加载 ${name} (${kb} KB) · 已通过本地检查，可随时预览发布`,
     'upload.invalid': '请上传 .zip 格式的 H5 游戏压缩包',
-    'link.placeholder': '粘贴游戏网址或 ZIP 链接（https://...）',
-    'link.sub': '网页链接保留在原站，仅 ZIP 文件会托管到 Wanaka。',
+    'link.placeholder': 'https://...',
     'link.cta': '粘贴链接',
     'link.tip': '支持公开 H5 网页试玩地址或直链 .zip 压缩包 · 点击右侧按钮读取剪贴板',
     'link.okZip': '已识别 ZIP 压缩包链接 · 将托管至 Wanaka 并生成预览',
     'link.okUrl': '已识别在线试玩网址 · 原站保留并生成 Wanaka 预览',
     'link.invalid': '请输入有效的 http:// 或 https:// 链接',
-    'link.emptyClipboard': '剪贴板为空，请直接在此粘贴游戏链接',
+    'link.emptyClipboard': '剪贴板为空，请直接在此输入或粘贴游戏链接',
     'try.prompt': '手头没有现成游戏？',
     'try.cta': '试玩示例 Coast Racer',
     'agents.title': '和你常用的 Agent 一起工作',
-    'caps.eyebrow': '一个 CLI，三项能力',
     'caps.title': '从终端到可玩的 Post',
     'caps.c1.title': '账号与 Credits',
     'caps.c1.desc': '安全登录，查看当前账号和剩余 Credits。',
@@ -42,7 +39,6 @@ const I18N = {
     'caps.c2.desc': '生成、查找和下载图片、动画、音频等游戏素材。',
     'caps.c3.title': '游戏 Post',
     'caps.c3.desc': '上传 H5 成品和封面，创建 Post，选择电脑或手机平台，持续更新游戏。',
-    'workflow.eyebrow': '开始使用',
     'workflow.title': '从一个想法，到一个可分享的游戏',
     'workflow.s1.title': '连接账号',
     'workflow.s1.desc': '在浏览器中完成授权，然后确认账号和 Credits。',
@@ -103,18 +99,17 @@ const I18N = {
     'preview.ok': '知道了',
   },
 
-  /* Concise, punchy native English — tightened per user feedback */
+  /* Concise, punchy native English — shortened cleanly per user request */
   en: {
-    pageTitle: 'Wanaka CLI — Build with your Agent, ship to Wanaka',
-    'hero.eyebrow': 'Connect your Agent to Wanaka',
-    'hero.title1': 'Build games with your Agent',
-    'hero.title2': 'Ship to Wanaka',
+    pageTitle: 'Wanaka CLI — Connect & publish your game with Wanaka',
+    'hero.title1': 'Connect your game to Wanaka',
+    'hero.title2': 'Publish your game with Wanaka',
     'tabs.agent': 'Agent Install',
     'tabs.manual': 'Manual',
     'tabs.upload': 'Upload ZIP',
     'tabs.link': 'Paste Link',
-    'snippet.agent': 'Install Wanaka CLI and its skill from https://cdn.wanaka.fun/cli/install.md, verify it works, then help me sign in.',
-    'cta.copyPrompt': 'Copy Prompt',
+    'snippet.agent': 'Install Wanaka CLI and its skill via https://cdn.wanaka.fun/cli/install.md, verify setup, then help me sign in.',
+    'cta.copyPrompt': 'Copy prompt',
     'cta.copyCmd': 'Copy',
     'cta.copied': 'Copied',
     'cta.copyFail': 'Copy failed — select manually',
@@ -123,18 +118,16 @@ const I18N = {
     'upload.cta': 'Choose ZIP',
     'upload.ready': (name, kb) => `Loaded ${name} (${kb} KB) · Ready to preview & ship`,
     'upload.invalid': 'Please upload a .zip H5 game bundle',
-    'link.placeholder': 'Paste a game URL or ZIP link',
-    'link.sub': 'Web links stay hosted; ZIPs upload to Wanaka.',
-    'link.cta': 'Paste Link',
-    'link.tip': 'Public H5 URL or direct .zip · Click button to read clipboard',
-    'link.okZip': 'ZIP URL detected · Ready to host on Wanaka',
+    'link.placeholder': 'https://...',
+    'link.cta': 'Paste link',
+    'link.tip': 'Public H5 URL or direct .zip link · Click button to read clipboard',
+    'link.okZip': 'ZIP link detected · Ready to host on Wanaka',
     'link.okUrl': 'Game URL detected · Linked to original host',
     'link.invalid': 'Enter a valid http:// or https:// link',
     'link.emptyClipboard': 'Clipboard empty — paste a game link here',
     'try.prompt': 'No game handy?',
     'try.cta': 'Try Coast Racer',
     'agents.title': 'Works with your favorite Agents',
-    'caps.eyebrow': 'ONE CLI, THREE TOOLS',
     'caps.title': 'From terminal to playable Post',
     'caps.c1.title': 'Account & Credits',
     'caps.c1.desc': 'Sign in securely and check your Credits balance.',
@@ -142,39 +135,38 @@ const I18N = {
     'caps.c2.desc': 'Generate, browse, and download art, animation & audio.',
     'caps.c3.title': 'Game Posts',
     'caps.c3.desc': 'Upload H5 builds, pick desktop or mobile, and ship updates.',
-    'workflow.eyebrow': 'GET STARTED',
-    'workflow.title': 'From idea to playable link',
-    'workflow.s1.title': 'Sign in',
-    'workflow.s1.desc': 'Authorize in browser and check Credits.',
-    'workflow.s2.title': 'Build game',
+    'workflow.title': 'From idea to playable game',
+    'workflow.s1.title': 'Connect account',
+    'workflow.s1.desc': 'Authorize in browser and verify Credits.',
+    'workflow.s2.title': 'Build a game',
     'workflow.s2.desc': 'Code with your Agent and generate assets.',
-    'workflow.s3.title': 'Ship to Wanaka',
-    'workflow.s3.desc': 'Upload your H5 build and cover to publish.',
+    'workflow.s3.title': 'Publish to Wanaka',
+    'workflow.s3.desc': 'Upload your H5 build and cover to ship.',
     'workflow.cont.title': 'Keep iterating',
     'workflow.cont.desc': 'Update existing Posts anytime via wanaka.json, post list, or post get.',
-    'faq.eyebrow': 'SUPPORT & FAQ',
+    'faq.eyebrow': 'Support & Info',
     'faq.title': 'Common questions',
     'faq.helpPrefix': 'Need help? ',
     'faq.helpLink': 'Join our Discord',
     'faq.helpSuffix': '.',
     'faq.q1': 'Need Node.js or MCP?',
-    'faq.a1': 'No. It installs a native binary—no Node.js, Go, or MCP required.',
+    'faq.a1': 'No. It downloads a native CLI binary—no Node.js, Go, or MCP required.',
     'faq.q2': 'How do Agents learn commands?',
-    'faq.a2': 'The installer adds a matching skill automatically. Restart your Agent, or run wanaka setup later.',
+    'faq.a2': 'The installer configures a companion skill automatically. Restart your Agent, or run wanaka setup later.',
     'faq.q3': 'What do I upload?',
-    'faq.a3': 'An H5 folder with index.html plus a cover image. Source stays local; Remix is disabled.',
+    'faq.a3': 'An H5 folder with index.html and a cover image. Source stays local; Remix is disabled.',
     'faq.q4': 'How to update or check status?',
-    'faq.a4': 'Run wanaka update to upgrade. New Posts go through review—check status with post get.',
+    'faq.a4': 'Run wanaka update to upgrade. Posts go through review—check status with post get.',
     'footer.statement': 'Build playable worlds, mechanics, and characters with AI.',
     'footer.tagline': 'AI game worlds, systems, and playable ideas.',
     'footer.supportLabel': 'Support',
-    'footer.col1': 'GAME DEV',
-    'footer.col2': 'LEARN',
-    'footer.col3': 'EXPLORE',
+    'footer.col1': 'Game Dev',
+    'footer.col2': 'Learn',
+    'footer.col3': 'Explore',
     'footer.l1': 'AI Game Dev',
     'footer.l2': 'AI Game Agents',
     'footer.l3': 'AI Game Maker',
-    'footer.l4': 'Text to Game',
+    'footer.l4': 'Text-to-Game',
     'footer.l5': 'Prototyping',
     'footer.l6': 'Characters',
     'footer.l7': 'Visual Novels',
@@ -190,7 +182,7 @@ const I18N = {
     'footer.l17': 'Game Mechanics',
     'footer.l18': 'About',
     'footer.l19': 'Discover',
-    'footer.meta': 'Built for creative AI games.',
+    'footer.meta': 'Creative AI game projects welcome.',
     'footer.copyright': '© 2026 Wanaka. All rights reserved.',
     'footer.legal1': 'Terms',
     'footer.legal2': 'Privacy',
@@ -204,11 +196,10 @@ const I18N = {
   },
 
   'zh-TW': {
-    pageTitle: 'Wanaka CLI — 用你熟悉的 Agent 做遊戲，發佈到 Wanaka',
-    'hero.eyebrow': '讓你的 Agent 接入 Wanaka',
-    'hero.title1': '用你熟悉的 Agent 做遊戲',
-    'hero.title2': '發佈到 Wanaka',
-    'tabs.agent': '透過 Agent 安裝',
+    pageTitle: 'Wanaka CLI — 將你的遊戲接入 Wanaka，用 Wanaka 發佈你的遊戲',
+    'hero.title1': '將你的遊戲接入Wanaka',
+    'hero.title2': '用Wanaka發佈你的遊戲',
+    'tabs.agent': '透過你的 Agent 安裝',
     'tabs.manual': '手動安裝',
     'tabs.upload': '上傳本地檔案',
     'tabs.link': '貼上連結',
@@ -218,14 +209,13 @@ const I18N = {
     'cta.copied': '已複製',
     'cta.copyFail': '複製失敗，請手動選取複製',
     'upload.title': '拖入你的遊戲 ZIP 到這裡',
-    'upload.sub': 'ZIP 根目錄需包含 index.html，支援本地 H5 遊戲包直接預覽。',
+    'upload.sub': 'ZIP 根目錄需包含 index.html，支援本地 H5 遊戲包直接預覽試玩。',
     'upload.cta': '選擇 ZIP',
     'upload.ready': (name, kb) => `已載入 ${name} (${kb} KB) · 可直接預覽與發佈`,
     'upload.invalid': '請上傳 .zip 格式的 H5 遊戲壓縮包',
-    'link.placeholder': '貼上遊戲網址或 ZIP 連結（https://...）',
-    'link.sub': '網頁連結保留在原站，僅 ZIP 檔案會託管到 Wanaka。',
+    'link.placeholder': 'https://...',
     'link.cta': '貼上連結',
-    'link.tip': '支援公開 H5 試玩網址或直鏈 .zip 壓縮包 · 點擊右側讀取剪貼簿',
+    'link.tip': '支援公開 H5 試玩網址或直鏈 .zip 壓縮包 · 點擊右側按鈕讀取剪貼簿',
     'link.okZip': '已辨識 ZIP 連結 · 將託管至 Wanaka',
     'link.okUrl': '已辨識線上試玩網址 · 保留於原站',
     'link.invalid': '請輸入有效的 http:// 或 https:// 連結',
@@ -233,7 +223,6 @@ const I18N = {
     'try.prompt': '手邊沒有現成遊戲？',
     'try.cta': '試玩範例 Coast Racer',
     'agents.title': '和你常用的 Agent 一起工作',
-    'caps.eyebrow': '一個 CLI，三項能力',
     'caps.title': '從終端機到可玩的 Post',
     'caps.c1.title': '帳號與 Credits',
     'caps.c1.desc': '安全登入，查看目前帳號與剩餘 Credits。',
@@ -241,7 +230,6 @@ const I18N = {
     'caps.c2.desc': '生成、尋找並下載圖片、動畫、音訊等遊戲素材。',
     'caps.c3.title': '遊戲 Post',
     'caps.c3.desc': '上傳 H5 成品與封面，建立 Post，選擇電腦或手機平台並持續更新。',
-    'workflow.eyebrow': '開始使用',
     'workflow.title': '從一個想法，到一個可分享的遊戲',
     'workflow.s1.title': '連結帳號',
     'workflow.s1.desc': '在瀏覽器完成授權，確認帳號與 Credits。',
@@ -303,10 +291,9 @@ const I18N = {
   },
 
   ja: {
-    pageTitle: 'Wanaka CLI — Agent でゲームを作り、Wanaka へ公開',
-    'hero.eyebrow': 'Agent を Wanaka に接続',
-    'hero.title1': 'いつもの Agent でゲーム制作',
-    'hero.title2': 'Wanaka に公開',
+    pageTitle: 'Wanaka CLI — ゲームを Wanaka に接続し、そのまま公開',
+    'hero.title1': 'ゲームを Wanaka に接続',
+    'hero.title2': 'Wanaka でゲームを公開',
     'tabs.agent': 'Agent で導入',
     'tabs.manual': '手動導入',
     'tabs.upload': 'ZIP をアップロード',
@@ -321,10 +308,9 @@ const I18N = {
     'upload.cta': 'ZIP を選択',
     'upload.ready': (name, kb) => `${name} (${kb} KB) を読み込みました · プレビュー準備完了`,
     'upload.invalid': '.zip 形式の H5 ゲームを選択してください',
-    'link.placeholder': 'ゲーム URL または ZIP リンクを貼り付け',
-    'link.sub': 'Web ページは元サイトに残し、ZIP のみ Wanaka に保存します。',
+    'link.placeholder': 'https://...',
     'link.cta': 'リンクを貼る',
-    'link.tip': '公開 H5 URL または直リンク .zip に対応',
+    'link.tip': '公開 H5 URL または直リンク .zip に対応 · ボタンでクリップボードを読み込み',
     'link.okZip': 'ZIP リンクを検出 · Wanaka でホスト可能',
     'link.okUrl': 'ゲーム URL を検出 · プレビュー準備完了',
     'link.invalid': '有効な http:// または https:// URL を入力してください',
@@ -332,7 +318,6 @@ const I18N = {
     'try.prompt': '手元にゲームがありませんか？',
     'try.cta': 'Coast Racer を試す',
     'agents.title': 'お気に入りの Agent と連携',
-    'caps.eyebrow': '1つの CLI、3つの機能',
     'caps.title': 'ターミナルから遊べる Post へ',
     'caps.c1.title': 'アカウントと Credits',
     'caps.c1.desc': '安全にログインし、残高とアカウントを確認。',
@@ -340,7 +325,6 @@ const I18N = {
     'caps.c2.desc': '画像・アニメ・音声アセットを生成・検索・取得。',
     'caps.c3.title': 'ゲーム Post',
     'caps.c3.desc': 'H5 ビルドとカバーを公開し、PC・モバイル対応で更新。',
-    'workflow.eyebrow': 'はじめに',
     'workflow.title': 'アイデアから遊べるゲームへ',
     'workflow.s1.title': 'サインイン',
     'workflow.s1.desc': 'ブラウザで認証し Credits を確認。',
@@ -427,12 +411,13 @@ const t = (key, ...args) => {
    2. Mount Interactive ASCII Dot-Matrix Hero Canvas & Motion Toggle
    ========================================================================== */
 const heroBgEl = document.getElementById('hero-bg');
+const heroBackdropZone = document.getElementById('hero-backdrop-zone');
 const motionBtn = document.getElementById('motion-toggle');
 const motionIconPause = document.getElementById('icon-pause');
 const motionIconPlay = document.getElementById('icon-play');
 
 if (heroBgEl) {
-  mountTerminalWorld(heroBgEl);
+  mountTerminalWorld(heroBgEl, heroBackdropZone);
 }
 
 motionBtn?.addEventListener('click', () => {
@@ -465,7 +450,6 @@ const stageStatus = document.getElementById('stage-status');
 const tryExampleRow = document.getElementById('try-example-row');
 const linkTipRow = document.getElementById('link-tip-row');
 
-// Keep structured status state so language switching updates active status cleanly
 let activeStatus = null; // { key, args, isError }
 
 function setStageStatus(key, args = [], isError = false) {
@@ -499,6 +483,7 @@ function renderHeroStage(preserveStatus = false) {
   linkTipRow.hidden = currentMethod !== 'link';
 
   if (isCli) {
+    copyBlock.dataset.mode = currentMethod;
     if (currentMethod === 'agent') {
       copyCode.textContent = t('snippet.agent');
       copyLabel.textContent = t('cta.copyPrompt');
@@ -632,12 +617,10 @@ const langPopover = document.getElementById('lang-popover');
 const langLabel = document.getElementById('lang-label');
 const langItems = langPopover ? [...langPopover.querySelectorAll('.lang-item')] : [];
 
-// Feature-detect native popover; conditionally load polyfill only if missing
 if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
   import('https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js').catch(() => {});
 }
 
-// Fallback positioning when CSS Anchor Positioning (position-area) is unavailable
 function positionLangPopoverFallback() {
   if (!langTrigger || !langPopover || CSS.supports('position-area: block-end')) return;
   const r = langTrigger.getBoundingClientRect();
@@ -647,7 +630,6 @@ function positionLangPopoverFallback() {
   langPopover.style.top = `${r.bottom + 8}px`;
 }
 
-// Fallback when Invoker Commands (commandfor) are not yet supported
 if (!Object.hasOwn(HTMLButtonElement.prototype, 'commandForElement') && langTrigger && langPopover) {
   langTrigger.addEventListener('click', () => {
     if (typeof langPopover.togglePopover === 'function') {
@@ -667,7 +649,6 @@ langPopover?.addEventListener('toggle', (ev) => {
   if (isOpen) positionLangPopoverFallback();
 });
 
-// Keyboard fallback when native focusgroup is unsupported
 if (!('focusGroup' in HTMLElement.prototype) && langPopover) {
   const group = langPopover.querySelector('[focusgroup~="menu"]');
   if (group) {
@@ -721,14 +702,12 @@ langItems.forEach((item) => {
     item.setAttribute('aria-checked', 'true');
     if (langLabel) langLabel.textContent = item.dataset.langName;
     applyLanguage(item.dataset.lang);
-    setTimeout(() => {
-      if (typeof langPopover.hidePopover === 'function') {
-        try { langPopover.hidePopover(); } catch {}
-      } else {
-        langPopover.classList.remove(':popover-open');
-        langTrigger?.setAttribute('aria-expanded', 'false');
-      }
-    }, 180);
+    if (typeof langPopover.hidePopover === 'function') {
+      try { langPopover.hidePopover(); } catch {}
+    } else {
+      langPopover.classList.remove(':popover-open');
+    }
+    langTrigger?.setAttribute('aria-expanded', 'false');
   });
 });
 
