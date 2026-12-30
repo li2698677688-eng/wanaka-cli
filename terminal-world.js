@@ -189,7 +189,7 @@ export function mountTerminalWorld(container, interactionRoot) {
     if (!(target instanceof Element)) return false;
     return Boolean(
       target.closest(
-        'button, a, input, select, textarea, label, pre, [role="tab"], .tab-list, .copy-block, .upload-pill-bar, .upload-checking-bar, .upload-error-card, .link-pill-bar, .lang-switcher, .system-tabs'
+        'button, a, input, select, textarea, label, pre, [role="tab"], .tab-list, .copy-block, .upload-pill-bar, .upload-checking-bar, .upload-ready-card, .upload-error-card, .link-pill-bar, .lang-switcher, .system-tabs'
       )
     );
   }

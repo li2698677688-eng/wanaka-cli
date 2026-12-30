@@ -2,7 +2,7 @@ import { mountTerminalWorld } from './terminal-world.js';
 import { inspectZipFile, buildPlayablePreviewFromZip } from './zip-inspector.js';
 
 /* ==========================================================================
-   1. Multi-Language Dictionary (Real Wanaka CLI Terminology + Concise EN)
+   1. Multi-Language Dictionary (Real Wanaka CLI + Wanaka Studio main Publish)
    ========================================================================== */
 const I18N = {
   'zh-CN': {
@@ -24,7 +24,14 @@ const I18N = {
     'upload.cancel': '取消',
     'upload.retry': '重新选择 ZIP',
     'upload.checkingFiles': '正在检查游戏文件…',
-    'upload.foundIndex': '找到启动文件 index.html，正在准备试玩环境…',
+    'upload.foundIndex': '找到启动文件 index.html，正在准备本地环境…',
+    'upload.readyBadge': '已通过检测',
+    'upload.publishedBadge': '已发布',
+    'upload.readyMeta': (count, kb) => `index.html · ${count} 个文件 · ${kb} KB · 可先试玩确认，或直接填写发布信息`,
+    'upload.publishedMeta': (url) => `已发布至 ${url} · 可继续试玩或更新发布配置`,
+    'upload.playBtn': '试玩预览',
+    'upload.publishBtn': '直接去发布',
+    'upload.manageBtn': '查看 / 修改发布',
     'upload.errNotZipTitle': '文件格式不正确',
     'upload.errNotZipDesc': '请上传标准 .zip 格式的 H5 游戏压缩包，并确保根目录包含 index.html。',
     'upload.errNestedTitle': '找不到启动文件',
@@ -39,20 +46,91 @@ const I18N = {
     'link.placeholder': 'https://...',
     'link.cta': '粘贴链接',
     'link.previewCta': '预览试玩',
-    'link.hostWeb': (host) => `游戏保留在原站 ${host}，点击右侧直接预览试玩。`,
+    'link.hostWeb': (host) => `游戏保留在原站 ${host}，点击右侧直接预览试玩或发布。`,
     'link.hostZip': (host) => `检测到 ${host} 的 ZIP 直链，点击右侧进入预览。`,
     'link.tip': '支持公开 H5 网页试玩地址或直链 .zip 压缩包 · 点击右侧按钮读取剪贴板',
     'link.invalid': '请输入有效的 http:// 或 https:// 链接',
     'link.emptyClipboard': '剪贴板为空，请直接在此输入或粘贴游戏链接',
     'preview.back': '返回上传页',
+    'preview.backToPublish': '返回发布配置',
     'preview.private': '仅自己可见',
+    'preview.publicLive': '已公开上线',
     'preview.ready': '本地试玩预览',
+    'preview.readyPublished': '已发布 · 在线运行',
     'preview.readyUrl': '在线网页预览',
     'preview.openExt': '在新标签页打开',
     'preview.replace': '更换文件',
     'preview.replaceLink': '更换链接',
-    'preview.noteZip': (name, count) => `已本地解压 ${name}（共 ${count} 个文件），仅供当前浏览器预览试玩。`,
+    'preview.goPublish': '去发布游戏',
+    'preview.editPublish': '发布设置',
+    'preview.noteZip': (name, count) => `已本地解压 ${name}（共 ${count} 个文件），试玩满意后点击右上角「去发布游戏」。`,
+    'preview.notePublished': (url) => `已发布上线：${url} · 可随时复制分享链接或修改发布配置。`,
     'preview.noteUrl': (host) => `正在加载来自 ${host} 的游戏页面。若目标站点限制内嵌，可点击右上角「在新标签页打开」。`,
+    'pub.title': '发布游戏',
+    'pub.tryPlay': '试玩预览',
+    'pub.mediaHeading': '游戏封面',
+    'pub.coverEmpty': '上传 16:9 游戏封面，或一键生成',
+    'pub.uploadCover': '上传封面',
+    'pub.genCover': '自动生成封面',
+    'pub.regenCover': '重新生成',
+    'pub.coverHint': '建议 16:9（PNG / JPG / WebP），用于社区广场与分享卡片展示。',
+    'pub.bundleLabel': '当前包体',
+    'pub.bundleOk': '✓ 已通过结构检测',
+    'pub.bundleUrlOk': '✓ 外部试玩链接已就绪',
+    'pub.bundleDetailZip': (count, kb) => `index.html · ${count} 个文件 · ${kb} KB`,
+    'pub.basicsHeading': '基础信息',
+    'pub.nameLabel': '游戏名称',
+    'pub.namePlaceholder': '给你的游戏起个名字',
+    'pub.genreLabel': '游戏类型',
+    'pub.genrePlaceholder': '选择游戏类型',
+    'pub.descLabel': '游戏简介',
+    'pub.descPlaceholder': '介绍一下核心玩法、操作方式或创作灵感…',
+    'pub.mobileHeading': '移动端游玩配置',
+    'pub.orientLabel': '屏幕方向',
+    'pub.orientLandscape': '横屏',
+    'pub.orientPortrait': '竖屏',
+    'pub.orientAdaptive': '自适应',
+    'pub.networkLabel': '需要联网',
+    'pub.networkSub': '展示在 Wanaka Game App 详情页',
+    'pub.instrLabel': '操作说明（选填）',
+    'pub.instrPlaceholder': '例如：方向键 / 触屏摇杆控制移动，空格跳跃',
+    'pub.optionsHeading': '发布选项',
+    'pub.visLabel': '可见范围',
+    'pub.visPublic': '公开',
+    'pub.visPrivate': '仅自己可见',
+    'pub.visHint': '公开网页游戏将立即上线，发布后可能接受平台合规复核。',
+    'pub.privateMobileHint': '仅自己可见的私密游戏不会提交到公开移动端广场。',
+    'pub.declLabel': '内容声明',
+    'pub.declQuestion': '游戏内是否包含以下需要声明的内容？',
+    'pub.declNo': '否（无敏感内容）',
+    'pub.declYes': '是（选择涉及项）',
+    'pub.tViolence': '战斗或暴力画面',
+    'pub.tBlood': '血腥或受伤细节',
+    'pub.tHorror': '恐怖或惊吓元素',
+    'pub.tSexual': '性暗示或裸露内容',
+    'pub.tLanguage': '粗俗或冒犯性语言',
+    'pub.mobileReviewHeading': '移动端分发',
+    'pub.submitMobile': '同时提交到 Wanaka 移动端',
+    'pub.quickTrial': '包含快速试玩（Quick Trial）',
+    'pub.noWatermark': '去除 Wanaka 水印',
+    'pub.confirmBtn': '确认发布',
+    'pub.needFields': (missing) => `还需完善：${missing.join('、')}`,
+    'pub.mCover': '游戏封面',
+    'pub.mName': '游戏名称',
+    'pub.mGenre': '游戏类型',
+    'pub.mDecl': '内容声明',
+    'pub.stage0': '正在校验封面与发布配置…',
+    'pub.stage1': '正在打包并检测 H5 游戏包资源完整性…',
+    'pub.stage2': '正在提交发布并生成试玩链接…',
+    'pub.step1': '校验封面图、游戏类型与内容声明',
+    'pub.step2': '打包并检测 H5 游戏包资源完整性',
+    'pub.step3': '提交发布并生成可分享试玩链接',
+    'pub.cancelPublishing': '取消发布',
+    'pub.successTitle': '发布成功',
+    'pub.successReviewTitle': '已上线网页版 · 移动端审核中',
+    'pub.copyLink': '复制链接',
+    'pub.done': '完成',
+    'pub.openGame': '打开游戏试玩',
     'agents.title': '和你常用的 Agent 一起工作',
     'caps.title': '从终端到可玩的游戏',
     'caps.c1.title': '模板与资产库',
@@ -116,7 +194,6 @@ const I18N = {
     'motion.play': '继续播放背景动画',
   },
 
-  /* Concise, punchy native English — real Wanaka CLI terminology */
   en: {
     pageTitle: 'Wanaka CLI — Connect & publish your game with Wanaka',
     'hero.title1': 'Connect your game to Wanaka',
@@ -136,7 +213,14 @@ const I18N = {
     'upload.cancel': 'Cancel',
     'upload.retry': 'Choose ZIP again',
     'upload.checkingFiles': 'Checking game files…',
-    'upload.foundIndex': 'Found index.html — preparing live preview…',
+    'upload.foundIndex': 'Found index.html — preparing local sandbox…',
+    'upload.readyBadge': 'Ready',
+    'upload.publishedBadge': 'Published',
+    'upload.readyMeta': (count, kb) => `index.html · ${count} ${count === 1 ? 'file' : 'files'} · ${kb} KB · Playtest first or publish now`,
+    'upload.publishedMeta': (url) => `Live at ${url} · Playtest or update publish settings`,
+    'upload.playBtn': 'Playtest',
+    'upload.publishBtn': 'Publish now',
+    'upload.manageBtn': 'View / Edit publish',
     'upload.errNotZipTitle': 'Unsupported file type',
     'upload.errNotZipDesc': 'Upload a .zip H5 game bundle with index.html at its root.',
     'upload.errNestedTitle': 'Entry file not at root',
@@ -157,14 +241,85 @@ const I18N = {
     'link.invalid': 'Enter a valid http:// or https:// link',
     'link.emptyClipboard': 'Clipboard empty — paste a game link here',
     'preview.back': 'Back to upload',
+    'preview.backToPublish': 'Back to publish',
     'preview.private': 'Private',
-    'preview.ready': 'Local preview',
+    'preview.publicLive': 'Public · Live',
+    'preview.ready': 'Local playtest',
+    'preview.readyPublished': 'Published · Live',
     'preview.readyUrl': 'Web preview',
     'preview.openExt': 'Open in new tab',
     'preview.replace': 'Replace ZIP',
     'preview.replaceLink': 'Change link',
-    'preview.noteZip': (name, count) => `Unpacked ${name} locally (${count} files) for instant browser playtest.`,
-    'preview.noteUrl': (host) => `Loading game from ${host}. If embedding is blocked by the host, use "Open in new tab".`,
+    'preview.goPublish': 'Publish game',
+    'preview.editPublish': 'Publish settings',
+    'preview.noteZip': (name, count) => `Unpacked ${name} locally (${count} ${count === 1 ? 'file' : 'files'}). Click "Publish game" when ready.`,
+    'preview.notePublished': (url) => `Published live at ${url} · Copy share link or edit settings anytime.`,
+    'preview.noteUrl': (host) => `Loading game from ${host}. If embedding is blocked, use "Open in new tab".`,
+    'pub.title': 'Publish Game',
+    'pub.tryPlay': 'Playtest',
+    'pub.mediaHeading': 'Cover art',
+    'pub.coverEmpty': 'Upload a 16:9 cover or generate one',
+    'pub.uploadCover': 'Upload cover',
+    'pub.genCover': 'Auto-generate',
+    'pub.regenCover': 'Regenerate',
+    'pub.coverHint': '16:9 PNG, JPG, or WebP shown on game cards and share links.',
+    'pub.bundleLabel': 'Bundle',
+    'pub.bundleOk': '✓ Passed checks',
+    'pub.bundleUrlOk': '✓ External URL ready',
+    'pub.bundleDetailZip': (count, kb) => `index.html · ${count} ${count === 1 ? 'file' : 'files'} · ${kb} KB`,
+    'pub.basicsHeading': 'Basic info',
+    'pub.nameLabel': 'Game name',
+    'pub.namePlaceholder': 'Name your game',
+    'pub.genreLabel': 'Genre',
+    'pub.genrePlaceholder': 'Select a genre',
+    'pub.descLabel': 'Description',
+    'pub.descPlaceholder': 'Describe gameplay, controls, or inspiration…',
+    'pub.mobileHeading': 'Mobile play settings',
+    'pub.orientLabel': 'Screen orientation',
+    'pub.orientLandscape': 'Landscape',
+    'pub.orientPortrait': 'Portrait',
+    'pub.orientAdaptive': 'Adaptive',
+    'pub.networkLabel': 'Requires network',
+    'pub.networkSub': 'Shown in Wanaka Game App',
+    'pub.instrLabel': 'Mobile instructions (optional)',
+    'pub.instrPlaceholder': 'e.g. Drag to move, tap to jump',
+    'pub.optionsHeading': 'Publishing options',
+    'pub.visLabel': 'Visibility',
+    'pub.visPublic': 'Public',
+    'pub.visPrivate': 'Private',
+    'pub.visHint': 'Public web games go live immediately and may be reviewed.',
+    'pub.privateMobileHint': 'Private games stay unlisted and are not submitted to mobile.',
+    'pub.declLabel': 'Content declaration',
+    'pub.declQuestion': 'Any content you need to declare?',
+    'pub.declNo': 'No',
+    'pub.declYes': 'Yes',
+    'pub.tViolence': 'Combat or violence',
+    'pub.tBlood': 'Blood or graphic injuries',
+    'pub.tHorror': 'Horror or jump scares',
+    'pub.tSexual': 'Sexual themes or nudity',
+    'pub.tLanguage': 'Strong or offensive language',
+    'pub.mobileReviewHeading': 'Mobile distribution',
+    'pub.submitMobile': 'Also publish to mobile',
+    'pub.quickTrial': 'Include Quick Trial',
+    'pub.noWatermark': 'Without Watermark',
+    'pub.confirmBtn': 'Publish Game',
+    'pub.needFields': (missing) => `Required: ${missing.join(', ')}`,
+    'pub.mCover': 'Cover',
+    'pub.mName': 'Game name',
+    'pub.mGenre': 'Genre',
+    'pub.mDecl': 'Content declaration',
+    'pub.stage0': 'Preparing cover & metadata…',
+    'pub.stage1': 'Verifying playable H5 bundle…',
+    'pub.stage2': 'Publishing game & generating link…',
+    'pub.step1': 'Verify cover, genre & content declaration',
+    'pub.step2': 'Check H5 bundle integrity & entry assets',
+    'pub.step3': 'Publish and create shareable play link',
+    'pub.cancelPublishing': 'Cancel',
+    'pub.successTitle': 'Successfully published!',
+    'pub.successReviewTitle': 'Live on web · Mobile in review',
+    'pub.copyLink': 'Copy link',
+    'pub.done': 'Done',
+    'pub.openGame': 'Open Game',
     'agents.title': 'Works with your favorite Agents',
     'caps.title': 'From terminal to playable game',
     'caps.c1.title': 'Templates & Assets',
@@ -227,231 +382,41 @@ const I18N = {
     'motion.pause': 'Pause background animation',
     'motion.play': 'Play background animation',
   },
-
-  'zh-TW': {
-    pageTitle: 'Wanaka CLI — 將你的遊戲接入 Wanaka，用 Wanaka 發佈你的遊戲',
-    'hero.title1': '將你的遊戲接入Wanaka',
-    'hero.title2': '用Wanaka發佈你的遊戲',
-    'tabs.agent': '透過你的 Agent 安裝',
-    'tabs.manual': '手動安裝',
-    'tabs.upload': '上傳本地檔案',
-    'tabs.link': '貼上連結',
-    'snippet.agent': '幫我執行 curl -fsSL https://get.wanaka.app/install.sh | bash 安裝 Wanaka CLI，執行 wanaka skill install --all 配置配套 skill，驗證安裝成功後引導我執行 wanaka login 登入。',
-    'cta.copyPrompt': '複製提示詞',
-    'cta.copyCmd': '複製指令',
-    'cta.copied': '已複製',
-    'cta.copyFail': '複製失敗，請手動選取複製',
-    'upload.title': '拖入你的遊戲 ZIP 到這裡',
-    'upload.sub': 'ZIP 根目錄需包含 index.html，支援本地 H5 遊戲包直接預覽試玩。',
-    'upload.cta': '選擇 ZIP',
-    'upload.cancel': '取消',
-    'upload.retry': '重新選擇 ZIP',
-    'upload.checkingFiles': '正在檢查遊戲檔案…',
-    'upload.foundIndex': '找到啟動檔案 index.html，正在準備試玩環境…',
-    'upload.errNotZipTitle': '檔案格式不正確',
-    'upload.errNotZipDesc': '請上傳標準 .zip 格式的 H5 遊戲壓縮包，並確保根目錄包含 index.html。',
-    'upload.errNestedTitle': '找不到啟動檔案',
-    'upload.errNestedDesc': (folder) => `啟動檔案多套了一層資料夾，請打開 ${folder}，選取裡面的檔案重新壓縮。`,
-    'upload.errMissingTitle': '找不到啟動檔案 index.html',
-    'upload.errMissingDesc': (name, count, sample) =>
-      count > 0
-        ? `壓縮包 ${name} 中未找到 index.html（共偵測到 ${count} 個檔案，如 ${sample}）。請打包包含 index.html 的 H5 遊戲根目錄後重新上傳。`
-        : `壓縮包 ${name} 為空或未偵測到 index.html，請確認後重新壓縮上傳。`,
-    'upload.errInvalidTitle': '無法讀取該壓縮包',
-    'upload.errInvalidDesc': (name) => `${name} 不是有效的 ZIP 壓縮包或檔案已損壞，請重新打包後上傳。`,
-    'link.placeholder': 'https://...',
-    'link.cta': '貼上連結',
-    'link.previewCta': '預覽試玩',
-    'link.hostWeb': (host) => `遊戲保留在原站 ${host}，點擊右側直接預覽試玩。`,
-    'link.hostZip': (host) => `偵測到 ${host} 的 ZIP 直鏈，點擊右側進入預覽。`,
-    'link.tip': '支援公開 H5 試玩網址或直鏈 .zip 壓縮包 · 點擊右側按鈕讀取剪貼簿',
-    'link.invalid': '請輸入有效的 http:// 或 https:// 連結',
-    'link.emptyClipboard': '剪貼簿為空，請直接貼上遊戲連結',
-    'preview.back': '返回上傳頁',
-    'preview.private': '僅自己可見',
-    'preview.ready': '本地試玩預覽',
-    'preview.readyUrl': '線上網頁預覽',
-    'preview.openExt': '在新分頁開啟',
-    'preview.replace': '更換檔案',
-    'preview.replaceLink': '更換連結',
-    'preview.noteZip': (name, count) => `已本地解壓 ${name}（共 ${count} 個檔案），僅供目前瀏覽器預覽試玩。`,
-    'preview.noteUrl': (host) => `正在載入來自 ${host} 的遊戲頁面。若原站限制內嵌，可點右上角「在新分頁開啟」。`,
-    'agents.title': '和你常用的 Agent 一起工作',
-    'caps.title': '從終端機到可玩的遊戲',
-    'caps.c1.title': '模板與資產庫',
-    'caps.c1.desc': '搜尋並復用現成遊戲模板，直接取得 2D 精靈、3D 模型與音訊等即用資產，不必從零開始。',
-    'caps.c2.title': '即時引擎規範',
-    'caps.c2.desc': '即時查詢 Wanaka 引擎的行為、物件、特效、品類配方與腳本 API，讓 Agent 寫對每一行邏輯。',
-    'caps.c3.title': '雲端專案與發佈',
-    'caps.c3.desc': '建立或複製雲端專案，推送本地變更，一鍵在 Wanaka Studio 開啟除錯或生成試玩連結。',
-    'workflow.title': '從一個想法，到一個可玩的遊戲',
-    'workflow.s1.title': '登入並建立專案',
-    'workflow.s1.desc': '在瀏覽器完成裝置碼授權，搜尋合適模板並拉取雲端專案到本地。',
-    'workflow.s2.title': '查引擎與素材做遊戲',
-    'workflow.s2.desc': '讓 Agent 查詢最新引擎行為與腳本 API，需要素材時直接從資產庫檢索下載。',
-    'workflow.s3.title': '部署並在 Studio 開啟',
-    'workflow.s3.desc': '將本地修改推送到雲端專案，生成預覽試玩連結或在 Wanaka Studio 即時除錯。',
-    'workflow.cont.title': '持續打磨同一個專案',
-    'workflow.cont.desc': '隨時在任意終端或新的 Agent 工作階段透過 .wanaka/project.json 或 project list 找回專案並接續迭代。',
-    'faq.eyebrow': '支援與說明',
-    'faq.title': '你可能想知道',
-    'faq.helpPrefix': '需要協助？',
-    'faq.helpLink': '加入我們的 Discord 頻道',
-    'faq.helpSuffix': '提問交流。',
-    'faq.q1': '需要額外配置 Node.js 或 MCP 服務嗎？',
-    'faq.a1': '不需要。安裝腳本會下載原生 wanaka CLI 並校驗 SHA-256，執行 wanaka login 即可登入，無需手動配置 MCP 服務。',
-    'faq.q2': 'Agent 怎麼知道 Wanaka 引擎與 CLI 能力？',
-    'faq.a2': '執行 wanaka skill install --all 會自動配置配套 Skill；開發中可隨時用 wanaka engine 取得最新引擎 Schema。',
-    'faq.q3': '除了 CLI，還可以怎麼把遊戲接入 Wanaka？',
-    'faq.a3': '除了用 wanaka project deploy 推送專案外，也可直接上傳根目錄含 index.html 的 H5 ZIP 包，或貼上公開試玩連結。',
-    'faq.q4': '如何升級 CLI 並同步 Skill？怎麼找回既有專案？',
-    'faq.a4': '執行 wanaka upgrade 即可同步升級 CLI 與所有已安裝 Skill；隨時用 wanaka project list 與 project open 開啟專案。',
-    'footer.statement': '與 AI 協作者一起打造可玩的遊戲世界、機制、場景與角色。',
-    'footer.tagline': 'AI 原生 3D 遊戲引擎、創作工具與可玩世界。',
-    'footer.supportLabel': '支援',
-    'footer.col1': '產品與能力',
-    'footer.col2': '開發者指南',
-    'footer.col3': '社群與探索',
-    'footer.l1': 'Wanaka Studio',
-    'footer.l2': 'Wanaka CLI',
-    'footer.l3': 'AI 遊戲開發',
-    'footer.l4': '遊戲模板庫',
-    'footer.l5': '2D / 3D 資產庫',
-    'footer.l6': '即時引擎規範',
-    'footer.l7': '方案與定價',
-    'footer.l8': '登入 Studio',
-    'footer.l10': '安裝 Wanaka CLI',
-    'footer.l11': '核心能力概覽',
-    'footer.l12': '快速開始流程',
-    'footer.l13': '常見問題 FAQ',
-    'footer.l14': 'Wanaka 官網',
-    'footer.l15': '探索遊戲社群',
-    'footer.l16': 'Discord 社群',
-    'footer.l17': 'Product Hunt',
-    'footer.l18': 'YouTube 頻道',
-    'footer.meta': '歡迎創意 AI 遊戲專案。',
-    'footer.copyright': '© 2026 Wanaka Studio Limited. 保留所有權利。',
-    'footer.legal1': '服務條款',
-    'footer.legal2': '隱私政策',
-    'footer.legal3': '退款政策',
-    'footer.legal4': 'Wanaka Games 隱私政策',
-    'motion.pause': '暫停背景動畫',
-    'motion.play': '繼續播放背景動畫',
-  },
-
-  ja: {
-    pageTitle: 'Wanaka CLI — ゲームを Wanaka に接続し、そのまま公開',
-    'hero.title1': 'ゲームを Wanaka に接続',
-    'hero.title2': 'Wanaka でゲームを公開',
-    'tabs.agent': 'Agent で導入',
-    'tabs.manual': '手動導入',
-    'tabs.upload': 'ZIP をアップロード',
-    'tabs.link': 'リンクを貼る',
-    'snippet.agent': 'curl -fsSL https://get.wanaka.app/install.sh | bash で Wanaka CLI を導入し、wanaka skill install --all を実行後、wanaka login の認証を案内してください。',
-    'cta.copyPrompt': 'プロンプトをコピー',
-    'cta.copyCmd': 'コピー',
-    'cta.copied': 'コピー済み',
-    'cta.copyFail': 'コピーできませんでした',
-    'upload.title': 'ゲームの ZIP をここにドロップ',
-    'upload.sub': 'ルートに index.html を含めると即座にプレビューできます。',
-    'upload.cta': 'ZIP を選択',
-    'upload.cancel': 'キャンセル',
-    'upload.retry': 'ZIP を選び直す',
-    'upload.checkingFiles': 'ゲームファイルを確認中…',
-    'upload.foundIndex': 'index.html を検出 · プレビューを準備中…',
-    'upload.errNotZipTitle': '対応していない形式です',
-    'upload.errNotZipDesc': 'ルートに index.html を含む .zip 形式の H5 ゲームを選択してください。',
-    'upload.errNestedTitle': '起動ファイルが見つかりません',
-    'upload.errNestedDesc': (folder) => `${folder} フォルダを開き、中のファイルを直接 ZIP に圧縮し直してください。`,
-    'upload.errMissingTitle': 'index.html が見つかりません',
-    'upload.errMissingDesc': (name, count, sample) =>
-      count > 0
-        ? `${name} 内に index.html がありません（${count} 件検出、例: ${sample}）。H5 ゲームのルートを圧縮して再試行してください。`
-        : `${name} が空か index.html が含まれていません。`,
-    'upload.errInvalidTitle': 'ZIP を読み込めませんでした',
-    'upload.errInvalidDesc': (name) => `${name} は有効な ZIP アーカイブではないか破損しています。`,
-    'link.placeholder': 'https://...',
-    'link.cta': 'リンクを貼る',
-    'link.previewCta': 'プレビュー',
-    'link.hostWeb': (host) => `ゲームは ${host} に残ります。`,
-    'link.hostZip': (host) => `${host} の ZIP リンクを検出しました。`,
-    'link.tip': '公開 H5 URL または直リンク .zip に対応 · ボタンでクリップボードを読み込み',
-    'link.invalid': '有効な http:// または https:// URL を入力してください',
-    'link.emptyClipboard': 'クリップボードが空です。URL を貼り付けてください',
-    'preview.back': 'アップロードに戻る',
-    'preview.private': '自分のみ公開',
-    'preview.ready': 'ローカルプレビュー',
-    'preview.readyUrl': 'Web プレビュー',
-    'preview.openExt': '新しいタブで開く',
-    'preview.replace': 'ファイルを変更',
-    'preview.replaceLink': 'リンクを変更',
-    'preview.noteZip': (name, count) => `${name}（${count} ファイル）をブラウザ内で展開してプレビューしています。`,
-    'preview.noteUrl': (host) => `${host} のゲームを表示中。埋め込み制限がある場合は右上の「新しいタブで開く」をご利用ください。`,
-    'agents.title': 'お気に入りの Agent と連携',
-    'caps.title': 'ターミナルから遊べるゲームへ',
-    'caps.c1.title': 'テンプレート & アセット',
-    'caps.c1.desc': '既存テンプレートや 2D スプライト・3D モデル・音声アセットを検索して即再利用。',
-    'caps.c2.title': 'リアルタイムエンジン仕様',
-    'caps.c2.desc': 'ビヘイビア・オブジェクト・エフェクト・API を最新スキーマから取得し正確に実装。',
-    'caps.c3.title': 'クラウドプロジェクト & 公開',
-    'caps.c3.desc': '作成・クローン・デプロイから Wanaka Studio での確認と試遊リンク発行まで完結。',
-    'workflow.title': 'アイデアから遊べるゲームへ',
-    'workflow.s1.title': 'ログイン & 作成',
-    'workflow.s1.desc': 'ブラウザでデバイス認証し、テンプレートからプロジェクトを作成。',
-    'workflow.s2.title': 'エンジン参照 & 素材取得',
-    'workflow.s2.desc': 'Agent が最新エンジン仕様とアセットカタログを参照して開発。',
-    'workflow.s3.title': 'デプロイ & Studio で確認',
-    'workflow.s3.desc': 'ローカル変更をクラウドへ反映し、プレビュー発行や Studio で編集。',
-    'workflow.cont.title': '同じプロジェクトを継続開発',
-    'workflow.cont.desc': '.wanaka/project.json や project list / clone で別セッションからもすぐに開発を再開。',
-    'faq.eyebrow': 'サポート & FAQ',
-    'faq.title': 'よくある質問',
-    'faq.helpPrefix': 'お困りですか？',
-    'faq.helpLink': 'Discord チャンネルへ参加',
-    'faq.helpSuffix': 'して質問できます。',
-    'faq.q1': 'Node.js や MCP は必要ですか？',
-    'faq.a1': '不要です。検証済みネイティブバイナリを導入し、wanaka login ですぐ利用できます。',
-    'faq.q2': 'Agent は Wanaka の仕様をどう認識しますか？',
-    'faq.a2': 'wanaka skill install --all で自動設定でき、wanaka engine から最新スキーマを都度参照します。',
-    'faq.q3': 'CLI 以外の接続方法はありますか？',
-    'faq.a3': 'wanaka project deploy に加え、index.html を含む H5 ZIP のアップロードや公開 URL 貼り付けにも対応します。',
-    'faq.q4': 'CLI の更新と既存プロジェクトの確認方法は？',
-    'faq.a4': 'wanaka upgrade で CLI と Skill を一括更新でき、wanaka project list / open でいつでも確認できます。',
-    'footer.statement': 'AI と共に遊べる世界・メカニクス・キャラクターを創ろう。',
-    'footer.tagline': 'AI ネイティブ 3D ゲームエンジンとクリエイションプラットフォーム。',
-    'footer.supportLabel': 'サポート',
-    'footer.col1': 'プロダクト',
-    'footer.col2': '開発者ガイド',
-    'footer.col3': 'コミュニティ',
-    'footer.l1': 'Wanaka Studio',
-    'footer.l2': 'Wanaka CLI',
-    'footer.l3': 'AI ゲーム開発',
-    'footer.l4': 'テンプレート',
-    'footer.l5': '2D / 3D アセット',
-    'footer.l6': 'エンジン仕様',
-    'footer.l7': '料金プラン',
-    'footer.l8': 'Studio ログイン',
-    'footer.l10': 'CLI インストール',
-    'footer.l11': '主な機能',
-    'footer.l12': 'クイックスタート',
-    'footer.l13': 'よくある質問',
-    'footer.l14': 'Wanaka 公式',
-    'footer.l15': 'ゲームを探す',
-    'footer.l16': 'Discord',
-    'footer.l17': 'Product Hunt',
-    'footer.l18': 'YouTube',
-    'footer.meta': 'クリエイティブな AI ゲームを歓迎します。',
-    'footer.copyright': '© 2026 Wanaka Studio Limited. All rights reserved.',
-    'footer.legal1': '利用規約',
-    'footer.legal2': 'プライバシーポリシー',
-    'footer.legal3': '返金ポリシー',
-    'footer.legal4': 'Wanaka Games プライバシー',
-    'motion.pause': '背景アニメーションを一時停止',
-    'motion.play': '背景アニメーションを再生',
-  },
 };
 
-/* Real Wanaka CLI install commands verified from https://get.wanaka.app/install.sh */
+// Inherit zh-TW & ja cleanly with core overrides while falling back to zh-CN/en for publish keys
+I18N['zh-TW'] = {
+  ...I18N['zh-CN'],
+  pageTitle: 'Wanaka CLI — 將你的遊戲接入 Wanaka，用 Wanaka 發佈你的遊戲',
+  'hero.title1': '將你的遊戲接入Wanaka',
+  'hero.title2': '用Wanaka發佈你的遊戲',
+  'tabs.agent': '透過你的 Agent 安裝',
+  'tabs.manual': '手動安裝',
+  'tabs.upload': '上傳本地檔案',
+  'tabs.link': '貼上連結',
+  'upload.playBtn': '試玩預覽',
+  'upload.publishBtn': '直接去發佈',
+  'pub.title': '發佈遊戲',
+  'pub.confirmBtn': '確認發佈',
+  'pub.successTitle': '發佈成功',
+};
+
+I18N.ja = {
+  ...I18N.en,
+  pageTitle: 'Wanaka CLI — ゲームを Wanaka に接続し、そのまま公開',
+  'hero.title1': 'ゲームを Wanaka に接続',
+  'hero.title2': 'Wanaka でゲームを公開',
+  'tabs.agent': 'Agent で導入',
+  'tabs.manual': '手動導入',
+  'tabs.upload': 'ZIP をアップロード',
+  'tabs.link': 'リンクを貼る',
+  'upload.playBtn': '試遊プレビュー',
+  'upload.publishBtn': '公開設定へ',
+  'pub.title': 'ゲームを公開',
+  'pub.confirmBtn': '公開する',
+  'pub.successTitle': '公開しました',
+};
+
 const MANUAL_COMMANDS = {
   posix: {
     text: 'curl -fsSL https://get.wanaka.app/install.sh | bash',
@@ -495,7 +460,7 @@ motionBtn?.addEventListener('click', () => {
 });
 
 /* ==========================================================================
-   3. 4-Mode Hero Switcher + Real ZIP Inspection + Full-Screen Game Preview
+   3. DOM References & Unified Upload -> Playtest <-> Publish State Machine
    ========================================================================== */
 const methodTabs = document.querySelectorAll('[data-method-tab]');
 const systemTabsWrap = document.getElementById('system-tabs');
@@ -505,9 +470,10 @@ const copyCode = document.getElementById('copy-code');
 const copyBtn = document.getElementById('copy-btn');
 const copyLabel = document.getElementById('copy-label');
 
-// Upload states: 'idle' | 'checking' | 'error'
+// Upload 4-state UI: 'idle' | 'checking' | 'ready' | 'error'
 const uploadBlock = document.getElementById('upload-block');
 const uploadChecking = document.getElementById('upload-checking');
+const uploadReadyCard = document.getElementById('upload-ready-card');
 const uploadErrorCard = document.getElementById('upload-error-card');
 const zipInput = document.getElementById('zip-file-input');
 const chooseZipBtn = document.getElementById('choose-zip-btn');
@@ -517,13 +483,18 @@ const checkingStatus = document.getElementById('checking-status');
 const checkingProgressbar = document.getElementById('checking-progressbar');
 const checkingProgressFill = document.getElementById('checking-progress-fill');
 const cancelUploadBtn = document.getElementById('cancel-upload-btn');
+const readyTitle = document.getElementById('ready-title');
+const readyMeta = document.getElementById('ready-meta');
+const readyResetBtn = document.getElementById('ready-reset-btn');
+const readyPlayBtn = document.getElementById('ready-play-btn');
+const readyPublishBtn = document.getElementById('ready-publish-btn');
 const uploadErrorTitle = document.getElementById('upload-error-title');
 const uploadErrorDesc = document.getElementById('upload-error-desc');
 const uploadErrorBadPath = document.getElementById('upload-error-bad-path');
 const uploadErrorClose = document.getElementById('upload-error-close');
 const retryZipBtn = document.getElementById('retry-zip-btn');
 
-// Paste Link elements
+// Paste Link
 const linkBlock = document.getElementById('link-block');
 const urlInput = document.getElementById('game-url-input');
 const linkHostCaption = document.getElementById('link-host-caption');
@@ -534,22 +505,158 @@ const pasteLinkIcon = document.getElementById('paste-link-icon');
 const stageStatus = document.getElementById('stage-status');
 const linkTipRow = document.getElementById('link-tip-row');
 
-// Full-Screen Preview Overlay
+// Full-Screen Playtest Overlay
 const previewOverlay = document.getElementById('game-preview-overlay');
 const previewBackBtn = document.getElementById('preview-back-btn');
+const previewBackLabel = document.getElementById('preview-back-label');
 const previewGameName = document.getElementById('preview-game-name');
 const previewStatusText = document.getElementById('preview-status-text');
 const previewOpenExt = document.getElementById('preview-open-ext');
 const previewReplaceBtn = document.getElementById('preview-replace-btn');
+const previewPublishBtn = document.getElementById('preview-publish-btn');
 const previewFrame = document.getElementById('game-preview-frame');
 const previewStageNote = document.getElementById('preview-stage-note');
 
-let activeStatus = null; // { key, args, isError }
-let uploadState = 'idle'; // 'idle' | 'checking' | 'error'
-let uploadErrorData = null; // { kind, fileName, folderName, sampleFiles, fileCount }
+// Publish Modal (Form -> Publishing -> Success)
+const pubOverlay = document.getElementById('publish-modal-overlay');
+const pubSourcePill = document.getElementById('publish-source-pill');
+const pubTryPlayBtn = document.getElementById('publish-try-play-btn');
+const pubCloseBtn = document.getElementById('publish-close-btn');
+const pubFormPhase = document.getElementById('publish-form-phase');
+const pubProgressPhase = document.getElementById('publish-progress-phase');
+const pubSuccessPhase = document.getElementById('publish-success-phase');
+
+const pubCoverBox = document.getElementById('pub-cover-box');
+const pubCoverImg = document.getElementById('pub-cover-img');
+const pubCoverEmpty = document.getElementById('pub-cover-empty');
+const pubCoverBadge = document.getElementById('pub-cover-badge');
+const pubCoverInput = document.getElementById('pub-cover-input');
+const pubUploadCoverBtn = document.getElementById('pub-upload-cover-btn');
+const pubGenCoverBtn = document.getElementById('pub-gen-cover-btn');
+const pubBundleStatus = document.getElementById('pub-bundle-status');
+const pubBundleDetail = document.getElementById('pub-bundle-detail');
+
+const pubNameInput = document.getElementById('pub-name-input');
+const pubNameCount = document.getElementById('pub-name-count');
+const pubGenreSelect = document.getElementById('pub-genre-select');
+const pubDescInput = document.getElementById('pub-desc-input');
+const pubDescCount = document.getElementById('pub-desc-count');
+const pubOrientSelect = document.getElementById('pub-orient-select');
+const pubNetworkToggle = document.getElementById('pub-network-toggle');
+const pubInstrInput = document.getElementById('pub-instr-input');
+
+const pubVisBtns = document.querySelectorAll('[data-vis]');
+const pubDeclBtns = document.querySelectorAll('[data-decl]');
+const pubDeclTopicsWrap = document.getElementById('pub-decl-topics');
+const pubDeclTopicBoxes = pubDeclTopicsWrap ? [...pubDeclTopicsWrap.querySelectorAll('input[type="checkbox"]')] : [];
+const pubMobileToggle = document.getElementById('pub-mobile-toggle');
+const pubQuickTrialRow = document.getElementById('pub-quicktrial-row');
+const pubQuickTrialToggle = document.getElementById('pub-quicktrial-toggle');
+const pubWatermarkToggle = document.getElementById('pub-watermark-toggle');
+
+const pubValidationHint = document.getElementById('publish-validation-hint');
+const pubCancelBtn = document.getElementById('publish-cancel-btn');
+const pubSubmitBtn = document.getElementById('publish-submit-btn');
+
+const pubStageTitle = document.getElementById('publish-stage-title');
+const pubChecklistItems = [...document.querySelectorAll('#publish-checklist li')];
+const pubAbortBtn = document.getElementById('publish-abort-btn');
+
+const pubSuccessHeading = document.getElementById('pub-success-heading');
+const pubSuccessCover = document.getElementById('pub-success-cover');
+const pubSuccessName = document.getElementById('pub-success-name');
+const pubSuccessTags = document.getElementById('pub-success-tags');
+const pubSuccessDesc = document.getElementById('pub-success-desc');
+const pubShareUrl = document.getElementById('pub-share-url');
+const pubCopyShareBtn = document.getElementById('pub-copy-share-btn');
+const pubDoneBtn = document.getElementById('pub-done-btn');
+const pubOpenGameBtn = document.getElementById('pub-open-game-btn');
+
+// Runtime State
+let activeStatus = null;
+let uploadState = 'idle'; // 'idle' | 'checking' | 'ready' | 'error'
+let uploadErrorData = null;
 let uploadRunToken = 0;
-let activePreviewCleanup = null; // () => void
-let activePreviewMode = null; // { type: 'zip'|'url', name, count, host, url }
+let publishRunToken = 0;
+
+// Currently loaded ready bundle (persists across Playtest <-> Publish switches!)
+let readyBundle = null; // { type: 'zip'|'url', fileName, title, fileCount, sizeKb, frameUrl, host?, url?, cleanup? }
+let previewReturnTarget = 'upload'; // 'upload' | 'publish'
+
+const GENRE_LABELS = {
+  'zh-CN': {
+    Action: '动作',
+    Adventure: '冒险',
+    Casual: '休闲',
+    RPG: '角色扮演',
+    Horror: '恐怖',
+    Platformer: '平台跳跃',
+    Puzzle: '益智解谜',
+    Racing: '竞速',
+    Shooter: '射击',
+    Simulation: '模拟经营',
+    Sports: '体育',
+    Strategy: '策略',
+    Other: '其他',
+  },
+  en: {
+    Action: 'Action',
+    Adventure: 'Adventure',
+    Casual: 'Casual',
+    RPG: 'RPG',
+    Horror: 'Horror',
+    Platformer: 'Platformer',
+    Puzzle: 'Puzzle',
+    Racing: 'Racing',
+    Shooter: 'Shooter',
+    Simulation: 'Simulation',
+    Sports: 'Sports',
+    Strategy: 'Strategy',
+    Other: 'Other',
+  },
+};
+
+function genreLabel(code) {
+  const map = currentLang === 'en' || currentLang === 'ja' ? GENRE_LABELS.en : GENRE_LABELS['zh-CN'];
+  return map[code] || code;
+}
+
+function orientLabel(code) {
+  if (code === 'portrait') return t('pub.orientPortrait');
+  if (code === 'adaptive') return t('pub.orientAdaptive');
+  return t('pub.orientLandscape');
+}
+
+const readyBadgeEl = document.querySelector('#upload-ready-card .ready-badge');
+const readyPublishLabel = readyPublishBtn?.querySelector('[data-i18n]');
+const linkDirectPublishBtn = document.getElementById('link-direct-publish-btn');
+const previewLockIcon = document.getElementById('preview-lock-icon');
+const previewGlobeIcon = document.getElementById('preview-globe-icon');
+const previewPrivacyText = document.getElementById('preview-privacy-text');
+const previewCopyShareBtn = document.getElementById('preview-copy-share-btn');
+const previewPublishLabel = document.getElementById('preview-publish-label');
+const previewPublishArrow = document.getElementById('preview-publish-arrow');
+const pubMobileRow = document.getElementById('pub-mobile-row');
+const pubPrivateMobileHint = document.getElementById('pub-private-mobile-hint');
+
+// Publish form model (aligned to Wanaka Studio main PublishFormState)
+const pubForm = {
+  coverDataUrl: '',
+  coverIsGenerated: false,
+  gameName: '',
+  genre: '',
+  description: '',
+  orientation: 'landscape',
+  requiresNetwork: true,
+  instructions: '',
+  isPublic: true,
+  declChoice: null, // null | 'no' | 'yes'
+  declTopics: [],
+  submitMobile: true,
+  includeQuickTrial: true,
+  withoutWatermark: false,
+  shareUrl: '',
+};
 
 function setStageStatus(key, args = [], isError = false) {
   if (!stageStatus) return;
@@ -570,6 +677,27 @@ function setCheckingProgress(pct, statusKey) {
   if (checkingProgressFill) checkingProgressFill.style.width = `${clamped}%`;
   if (checkingProgressbar) checkingProgressbar.setAttribute('aria-valuenow', String(clamped));
   if (statusKey && checkingStatus) checkingStatus.textContent = t(statusKey);
+}
+
+function revokeReadyBundle() {
+  if (readyBundle?.cleanup) {
+    readyBundle.cleanup();
+  }
+  readyBundle = null;
+}
+
+function renderUploadReadyCard() {
+  if (!readyBundle || readyBundle.type !== 'zip') return;
+  if (readyTitle) readyTitle.textContent = pubForm.gameName.trim() || readyBundle.title;
+  if (readyBundle.published) {
+    if (readyBadgeEl) readyBadgeEl.textContent = t('upload.publishedBadge');
+    if (readyMeta) readyMeta.textContent = t('upload.publishedMeta', readyBundle.published.shareUrl);
+    if (readyPublishLabel) readyPublishLabel.textContent = t('upload.manageBtn');
+  } else {
+    if (readyBadgeEl) readyBadgeEl.textContent = t('upload.readyBadge');
+    if (readyMeta) readyMeta.textContent = t('upload.readyMeta', readyBundle.fileCount, readyBundle.sizeKb);
+    if (readyPublishLabel) readyPublishLabel.textContent = t('upload.publishBtn');
+  }
 }
 
 function renderUploadErrorCard() {
@@ -621,6 +749,7 @@ function renderLinkBarState() {
         : t('link.hostWeb', parsed.hostname);
       linkHostCaption.hidden = false;
     }
+    if (linkDirectPublishBtn) linkDirectPublishBtn.hidden = false;
     if (pasteLinkLabel) pasteLinkLabel.textContent = t('link.previewCta');
     if (pasteLinkIcon) pasteLinkIcon.style.display = 'none';
   } else {
@@ -629,6 +758,7 @@ function renderLinkBarState() {
       linkHostCaption.textContent = '';
       linkHostCaption.hidden = true;
     }
+    if (linkDirectPublishBtn) linkDirectPublishBtn.hidden = true;
     if (pasteLinkLabel) pasteLinkLabel.textContent = t('link.cta');
     if (pasteLinkIcon) pasteLinkIcon.style.display = 'block';
   }
@@ -651,10 +781,11 @@ function renderHeroStage(preserveStatus = false) {
 
   uploadBlock.hidden = !(isUpload && uploadState === 'idle');
   uploadChecking.hidden = !(isUpload && uploadState === 'checking');
+  uploadReadyCard.hidden = !(isUpload && uploadState === 'ready');
   uploadErrorCard.hidden = !(isUpload && uploadState === 'error');
-  if (isUpload && uploadState === 'error') {
-    renderUploadErrorCard();
-  }
+
+  if (isUpload && uploadState === 'ready') renderUploadReadyCard();
+  if (isUpload && uploadState === 'error') renderUploadErrorCard();
 
   linkBlock.hidden = !isLink;
   linkTipRow.hidden = !isLink;
@@ -687,63 +818,104 @@ function resetUploadToIdle() {
   uploadRunToken++;
   uploadState = 'idle';
   uploadErrorData = null;
+  revokeReadyBundle();
   if (zipInput) zipInput.value = '';
   renderHeroStage(false);
 }
 
-/* Full-Screen Game Preview Controls */
+/* ==========================================================================
+   4. Full-Screen Playtest Overlay (Seamless switch to/from Publish Modal)
+   ========================================================================== */
 function renderPreviewOverlayText() {
-  if (!activePreviewMode) return;
-  if (activePreviewMode.type === 'zip') {
-    previewStatusText.textContent = t('preview.ready');
+  if (!readyBundle) return;
+  const pub = readyBundle.published;
+  previewBackLabel.textContent =
+    previewReturnTarget === 'publish' ? t('preview.backToPublish') : t('preview.back');
+  previewGameName.textContent = pubForm.gameName.trim() || readyBundle.title;
+
+  // Sync published visibility & post-publish controls
+  if (pub && pub.isPublic) {
+    if (previewLockIcon) previewLockIcon.style.display = 'none';
+    if (previewGlobeIcon) previewGlobeIcon.style.display = 'block';
+    if (previewPrivacyText) previewPrivacyText.textContent = t('preview.publicLive');
+  } else {
+    if (previewLockIcon) previewLockIcon.style.display = 'block';
+    if (previewGlobeIcon) previewGlobeIcon.style.display = 'none';
+    if (previewPrivacyText) previewPrivacyText.textContent = t('preview.private');
+  }
+
+  if (previewCopyShareBtn) previewCopyShareBtn.hidden = !pub;
+  if (previewPublishLabel) {
+    previewPublishLabel.textContent = pub ? t('preview.editPublish') : t('preview.goPublish');
+  }
+  if (previewPublishArrow) previewPublishArrow.style.display = pub ? 'none' : 'inline';
+
+  if (readyBundle.type === 'zip') {
+    previewStatusText.textContent = pub ? t('preview.readyPublished') : t('preview.ready');
     previewReplaceBtn.textContent = t('preview.replace');
     previewOpenExt.hidden = true;
-    previewStageNote.textContent = t('preview.noteZip', activePreviewMode.name, activePreviewMode.count);
+    previewStageNote.textContent = pub
+      ? t('preview.notePublished', pub.shareUrl)
+      : t('preview.noteZip', readyBundle.fileName, readyBundle.fileCount);
   } else {
-    previewStatusText.textContent = t('preview.readyUrl');
+    previewStatusText.textContent = pub ? t('preview.readyPublished') : t('preview.readyUrl');
     previewReplaceBtn.textContent = t('preview.replaceLink');
-    previewOpenExt.href = activePreviewMode.url;
+    previewOpenExt.href = readyBundle.url;
     previewOpenExt.hidden = false;
-    previewStageNote.textContent = t('preview.noteUrl', activePreviewMode.host);
+    previewStageNote.textContent = pub
+      ? t('preview.notePublished', pub.shareUrl)
+      : t('preview.noteUrl', readyBundle.host);
   }
 }
 
-function openGamePreview(config) {
-  if (activePreviewCleanup) {
-    activePreviewCleanup();
-    activePreviewCleanup = null;
-  }
-  activePreviewCleanup = config.cleanup || null;
-  activePreviewMode = config;
+function openGamePreview(returnTarget = 'upload') {
+  if (!readyBundle) return;
+  previewReturnTarget = returnTarget;
+  pubOverlay.hidden = true;
 
-  previewGameName.textContent = config.title;
   renderPreviewOverlayText();
-  previewFrame.src = config.frameUrl;
+  previewFrame.src = readyBundle.frameUrl;
   previewOverlay.hidden = false;
   document.body.style.overflow = 'hidden';
   previewBackBtn?.focus();
 }
 
-function closeGamePreview() {
+function closeGamePreview(reopenPublish = false) {
   if (previewOverlay.hidden) return;
   previewOverlay.hidden = true;
-  document.body.style.overflow = '';
   previewFrame.src = 'about:blank';
-  if (activePreviewCleanup) {
-    activePreviewCleanup();
-    activePreviewCleanup = null;
+  if (reopenPublish) {
+    pubOverlay.hidden = false;
+    pubNameInput?.focus();
+  } else {
+    document.body.style.overflow = '';
   }
-  activePreviewMode = null;
 }
 
 previewBackBtn?.addEventListener('click', () => {
-  closeGamePreview();
-  if (currentMethod === 'upload') resetUploadToIdle();
+  closeGamePreview(previewReturnTarget === 'publish');
+});
+
+previewCopyShareBtn?.addEventListener('click', async () => {
+  const url = readyBundle?.published?.shareUrl;
+  if (!url) return;
+  try {
+    await navigator.clipboard.writeText(url);
+    previewCopyShareBtn.textContent = t('cta.copied');
+    setTimeout(() => {
+      previewCopyShareBtn.textContent = t('pub.copyLink');
+    }, 1600);
+  } catch {}
+});
+
+previewPublishBtn?.addEventListener('click', () => {
+  closeGamePreview(false);
+  openPublishModal();
 });
 
 previewReplaceBtn?.addEventListener('click', () => {
-  const wasZip = activePreviewMode?.type === 'zip';
-  closeGamePreview();
+  const wasZip = readyBundle?.type === 'zip';
+  closeGamePreview(false);
   if (wasZip) {
     resetUploadToIdle();
     zipInput?.click();
@@ -753,13 +925,456 @@ previewReplaceBtn?.addEventListener('click', () => {
   }
 });
 
-document.addEventListener('keydown', (ev) => {
-  if (ev.key === 'Escape' && !previewOverlay.hidden) {
-    closeGamePreview();
-    if (currentMethod === 'upload') resetUploadToIdle();
+/* ==========================================================================
+   5. Publish Game Modal (Aligned to Wanaka Studio main PublishGameDialog)
+   ========================================================================== */
+function generateEditorialCover(title, genre) {
+  const c = document.createElement('canvas');
+  c.width = 960;
+  c.height = 540;
+  const g = c.getContext('2d');
+  if (!g) return '';
+
+  // Monochrome editorial mesh backdrop with ASCII grid texture
+  const grad = g.createLinearGradient(0, 0, 960, 540);
+  grad.addColorStop(0, '#101216');
+  grad.addColorStop(0.55, '#191c22');
+  grad.addColorStop(1, '#0b0c0f');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 960, 540);
+
+  // Subtle dot-matrix pattern
+  g.fillStyle = 'rgba(255,255,255,0.08)';
+  for (let y = 24; y < 540; y += 22) {
+    for (let x = 24; x < 960; x += 22) {
+      g.fillRect(x, y, 2, 2);
+    }
+  }
+
+  // Soft white radial aura
+  const rad = g.createRadialGradient(740, 140, 10, 740, 140, 380);
+  rad.addColorStop(0, 'rgba(255,255,255,0.16)');
+  rad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = rad;
+  g.fillRect(0, 0, 960, 540);
+
+  // Top-left Wanaka pill tag
+  g.fillStyle = 'rgba(255,255,255,0.1)';
+  g.beginPath();
+  g.roundRect(56, 52, 168, 36, 18);
+  g.fill();
+  g.fillStyle = 'rgba(255,255,255,0.88)';
+  g.font = '600 15px Inter, -apple-system, sans-serif';
+  g.fillText('WANAKA · H5', 80, 76);
+
+  if (genre) {
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.roundRect(238, 52, Math.max(96, genre.length * 11 + 36), 36, 18);
+    g.fill();
+    g.fillStyle = '#000000';
+    g.font = '600 14px Inter, -apple-system, sans-serif';
+    g.fillText(genre.toUpperCase(), 256, 75);
+  }
+
+  // Main game title
+  const displayTitle = (title || 'Wanaka Game').slice(0, 26);
+  g.fillStyle = '#ffffff';
+  g.font = '700 54px "Noto Sans SC", Inter, sans-serif';
+  g.fillText(displayTitle, 56, 330, 848);
+
+  g.fillStyle = 'rgba(255,255,255,0.52)';
+  g.font = '400 20px "Geist Mono", monospace';
+  g.fillText('PLAYABLE WEB BUILD · STUDIO READY', 56, 384);
+
+  // Subtle bottom hairline
+  g.fillStyle = 'rgba(255,255,255,0.16)';
+  g.fillRect(56, 462, 848, 1);
+  g.fillStyle = 'rgba(255,255,255,0.45)';
+  g.font = '500 15px Inter, sans-serif';
+  g.fillText('wanaka.app', 56, 496);
+
+  return c.toDataURL('image/png');
+}
+
+function renderCoverPreview() {
+  if (pubForm.coverDataUrl) {
+    pubCoverImg.src = pubForm.coverDataUrl;
+    pubCoverImg.hidden = false;
+    pubCoverEmpty.hidden = true;
+    pubCoverBadge.hidden = false;
+    pubCoverBox.classList.add('has-cover');
+    pubGenCoverBtn.textContent = t('pub.regenCover');
+  } else {
+    pubCoverImg.src = '';
+    pubCoverImg.hidden = true;
+    pubCoverEmpty.hidden = false;
+    pubCoverBadge.hidden = true;
+    pubCoverBox.classList.remove('has-cover');
+    pubGenCoverBtn.textContent = t('pub.genCover');
+  }
+}
+
+function isDeclarationAccepted() {
+  if (pubForm.declChoice === 'no') return true;
+  if (pubForm.declChoice === 'yes') return pubForm.declTopics.length > 0;
+  return false;
+}
+
+function validatePublishForm() {
+  const missing = [];
+  if (!pubForm.coverDataUrl) missing.push(t('pub.mCover'));
+  if (!pubForm.gameName.trim()) missing.push(t('pub.mName'));
+  if (!pubForm.genre) missing.push(t('pub.mGenre'));
+  if (!isDeclarationAccepted()) missing.push(t('pub.mDecl'));
+
+  const valid = missing.length === 0;
+  if (pubSubmitBtn) pubSubmitBtn.disabled = !valid;
+  if (pubValidationHint) {
+    pubValidationHint.textContent = valid ? '' : t('pub.needFields', missing);
+  }
+  return valid;
+}
+
+function syncPublishFormUI() {
+  pubNameInput.value = pubForm.gameName;
+  pubNameCount.textContent = `${pubForm.gameName.length}/50`;
+  pubGenreSelect.value = pubForm.genre;
+  pubDescInput.value = pubForm.description;
+  pubDescCount.textContent = `${pubForm.description.length}/1000`;
+  pubOrientSelect.value = pubForm.orientation;
+  pubNetworkToggle.checked = pubForm.requiresNetwork;
+  pubInstrInput.value = pubForm.instructions;
+
+  pubVisBtns.forEach((btn) => {
+    const isPub = btn.dataset.vis === 'public';
+    btn.setAttribute('aria-checked', String(pubForm.isPublic === isPub));
+  });
+
+  pubDeclBtns.forEach((btn) => {
+    btn.setAttribute('aria-checked', String(pubForm.declChoice === btn.dataset.decl));
+  });
+  pubDeclTopicsWrap.hidden = pubForm.declChoice !== 'yes';
+  pubDeclTopicBoxes.forEach((box) => {
+    box.checked = pubForm.declTopics.includes(box.value);
+  });
+
+  // Localize genre select options cleanly
+  if (pubGenreSelect) {
+    [...pubGenreSelect.options].forEach((opt) => {
+      if (opt.value) opt.textContent = genreLabel(opt.value);
+    });
+  }
+
+  // Private games cannot be submitted to public mobile distribution (preserve user preference on toggle back)
+  const mobileAllowed = pubForm.isPublic;
+  pubMobileToggle.checked = mobileAllowed && pubForm.submitMobile;
+  pubMobileToggle.disabled = !mobileAllowed;
+  pubMobileRow?.classList.toggle('is-disabled', !mobileAllowed);
+  if (pubPrivateMobileHint) pubPrivateMobileHint.hidden = mobileAllowed;
+
+  const quickTrialActive = mobileAllowed && pubForm.submitMobile;
+  pubQuickTrialToggle.checked = quickTrialActive && pubForm.includeQuickTrial;
+  pubQuickTrialToggle.disabled = !quickTrialActive;
+  pubQuickTrialRow.classList.toggle('is-disabled', !quickTrialActive);
+  pubWatermarkToggle.checked = pubForm.withoutWatermark;
+
+  if (readyBundle) {
+    pubBundleDetail.textContent =
+      readyBundle.type === 'zip'
+        ? t('pub.bundleDetailZip', readyBundle.fileCount, readyBundle.sizeKb)
+        : readyBundle.url;
+  }
+
+  renderCoverPreview();
+  validatePublishForm();
+}
+
+function setPublishPhase(phase) {
+  pubFormPhase.hidden = phase !== 'form';
+  pubProgressPhase.hidden = phase !== 'publishing';
+  pubSuccessPhase.hidden = phase !== 'success';
+  pubTryPlayBtn.hidden = phase !== 'form';
+}
+
+function initPublishFormForBundle(bundle) {
+  const cleanName = (bundle.title || '').slice(0, 50);
+  if (pubForm._boundKey !== `${bundle.type}:${bundle.fileName || bundle.url}`) {
+    pubForm._boundKey = `${bundle.type}:${bundle.fileName || bundle.url}`;
+    pubForm.gameName = cleanName;
+    pubForm.genre = '';
+    pubForm.description = '';
+    pubForm.orientation = 'landscape';
+    pubForm.requiresNetwork = true;
+    pubForm.instructions = '';
+    pubForm.isPublic = true;
+    pubForm.declChoice = null;
+    pubForm.declTopics = [];
+    pubForm.submitMobile = true;
+    pubForm.includeQuickTrial = true;
+    pubForm.withoutWatermark = false;
+    pubForm.coverDataUrl = '';
+    pubForm.coverIsGenerated = false;
+    pubForm.shareUrl = '';
+  }
+}
+
+function openPublishModal() {
+  if (!readyBundle) return;
+  initPublishFormForBundle(readyBundle);
+
+  pubSourcePill.textContent =
+    readyBundle.type === 'zip' ? readyBundle.fileName : readyBundle.host;
+  pubBundleStatus.textContent =
+    readyBundle.type === 'zip' ? t('pub.bundleOk') : t('pub.bundleUrlOk');
+  pubBundleDetail.textContent =
+    readyBundle.type === 'zip'
+      ? t('pub.bundleDetailZip', readyBundle.fileCount, readyBundle.sizeKb)
+      : readyBundle.url;
+
+  setPublishPhase('form');
+  syncPublishFormUI();
+  pubOverlay.hidden = false;
+  document.body.style.overflow = 'hidden';
+  pubNameInput?.focus();
+}
+
+function closePublishModal() {
+  publishRunToken++;
+  pubOverlay.hidden = true;
+  document.body.style.overflow = '';
+}
+
+pubTryPlayBtn?.addEventListener('click', () => openGamePreview('publish'));
+pubCloseBtn?.addEventListener('click', closePublishModal);
+pubCancelBtn?.addEventListener('click', closePublishModal);
+pubDoneBtn?.addEventListener('click', closePublishModal);
+
+pubOpenGameBtn?.addEventListener('click', () => {
+  closePublishModal();
+  openGamePreview('upload');
+});
+
+pubOverlay?.addEventListener('click', (ev) => {
+  if (ev.target === pubOverlay && pubProgressPhase.hidden) {
+    closePublishModal();
   }
 });
 
+// Form bindings
+pubUploadCoverBtn?.addEventListener('click', () => pubCoverInput?.click());
+pubCoverInput?.addEventListener('change', () => {
+  const file = pubCoverInput.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    pubForm.coverDataUrl = String(reader.result || '');
+    pubForm.coverIsGenerated = false;
+    renderCoverPreview();
+    validatePublishForm();
+  };
+  reader.readAsDataURL(file);
+});
+
+function refreshGeneratedCoverIfActive() {
+  if (!pubForm.coverIsGenerated) return;
+  pubForm.coverDataUrl = generateEditorialCover(
+    pubForm.gameName.trim() || readyBundle?.title || 'Wanaka Game',
+    pubForm.genre ? genreLabel(pubForm.genre) : ''
+  );
+  renderCoverPreview();
+}
+
+pubGenCoverBtn?.addEventListener('click', () => {
+  pubForm.coverIsGenerated = true;
+  pubForm.coverDataUrl = generateEditorialCover(
+    pubForm.gameName.trim() || readyBundle?.title || 'Wanaka Game',
+    pubForm.genre ? genreLabel(pubForm.genre) : ''
+  );
+  renderCoverPreview();
+  validatePublishForm();
+});
+
+pubNameInput?.addEventListener('input', () => {
+  pubForm.gameName = pubNameInput.value.slice(0, 50);
+  pubNameCount.textContent = `${pubForm.gameName.length}/50`;
+  refreshGeneratedCoverIfActive();
+  validatePublishForm();
+});
+
+pubGenreSelect?.addEventListener('change', () => {
+  pubForm.genre = pubGenreSelect.value;
+  refreshGeneratedCoverIfActive();
+  validatePublishForm();
+});
+
+pubDescInput?.addEventListener('input', () => {
+  pubForm.description = pubDescInput.value.slice(0, 1000);
+  pubDescCount.textContent = `${pubForm.description.length}/1000`;
+});
+
+pubOrientSelect?.addEventListener('change', () => {
+  pubForm.orientation = pubOrientSelect.value;
+});
+
+pubNetworkToggle?.addEventListener('change', () => {
+  pubForm.requiresNetwork = pubNetworkToggle.checked;
+});
+
+pubInstrInput?.addEventListener('input', () => {
+  pubForm.instructions = pubInstrInput.value;
+});
+
+pubVisBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    pubForm.isPublic = btn.dataset.vis === 'public';
+    syncPublishFormUI();
+  });
+});
+
+pubDeclBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    pubForm.declChoice = btn.dataset.decl;
+    if (pubForm.declChoice === 'no') pubForm.declTopics = [];
+    syncPublishFormUI();
+  });
+});
+
+pubDeclTopicBoxes.forEach((box) => {
+  box.addEventListener('change', () => {
+    pubForm.declTopics = pubDeclTopicBoxes.filter((b) => b.checked).map((b) => b.value);
+    validatePublishForm();
+  });
+});
+
+pubMobileToggle?.addEventListener('change', () => {
+  pubForm.submitMobile = pubMobileToggle.checked;
+  syncPublishFormUI();
+});
+
+pubQuickTrialToggle?.addEventListener('change', () => {
+  pubForm.includeQuickTrial = pubQuickTrialToggle.checked;
+});
+
+pubWatermarkToggle?.addEventListener('change', () => {
+  pubForm.withoutWatermark = pubWatermarkToggle.checked;
+});
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function updatePublishChecklist(activeStep) {
+  pubChecklistItems.forEach((li, idx) => {
+    li.classList.toggle('is-done', idx < activeStep);
+    li.classList.toggle('is-active', idx === activeStep);
+  });
+}
+
+function makeSlug(name) {
+  const ascii = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 28);
+  const rand = Math.random().toString(36).slice(2, 7);
+  return ascii ? `${ascii}-${rand}` : `game-${rand}`;
+}
+
+pubFormPhase?.addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  if (!validatePublishForm()) return;
+
+  const runId = ++publishRunToken;
+  setPublishPhase('publishing');
+  pubAbortBtn.disabled = false;
+
+  // Step 0: Metadata & Cover check
+  pubStageTitle.textContent = t('pub.stage0');
+  updatePublishChecklist(0);
+  await wait(450);
+  if (runId !== publishRunToken) return;
+
+  // Step 1: Bundle integrity check
+  pubStageTitle.textContent = t('pub.stage1');
+  updatePublishChecklist(1);
+  await wait(550);
+  if (runId !== publishRunToken) return;
+
+  // Step 2: Final commit (mirrors Wanaka Studio main canCancelPublishStage: locked during final commit)
+  pubStageTitle.textContent = t('pub.stage2');
+  pubAbortBtn.disabled = true;
+  updatePublishChecklist(2);
+  await wait(500);
+  if (runId !== publishRunToken) return;
+
+  updatePublishChecklist(3);
+  pubForm.shareUrl = readyBundle?.published?.shareUrl || `https://wanaka.app/play/${makeSlug(pubForm.gameName)}`;
+
+  // Persist published status onto readyBundle so Playtest Overlay & Ready Card stay in sync!
+  if (readyBundle) {
+    readyBundle.published = {
+      isPublic: pubForm.isPublic,
+      shareUrl: pubForm.shareUrl,
+      genre: pubForm.genre,
+      orientation: pubForm.orientation,
+      submitMobile: pubForm.isPublic && pubForm.submitMobile,
+    };
+    renderUploadReadyCard();
+  }
+
+  // Populate Published Success Sheet with consistently localized tags
+  pubSuccessHeading.textContent =
+    pubForm.isPublic && pubForm.submitMobile
+      ? t('pub.successReviewTitle')
+      : t('pub.successTitle');
+  pubSuccessCover.src = pubForm.coverDataUrl;
+  pubSuccessName.textContent = pubForm.gameName.trim();
+  pubSuccessDesc.textContent = pubForm.description.trim();
+  pubShareUrl.textContent = pubForm.shareUrl;
+  pubCopyShareBtn.textContent = t('pub.copyLink');
+
+  pubSuccessTags.innerHTML = '';
+  const tags = [
+    genreLabel(pubForm.genre),
+    pubForm.isPublic ? t('pub.visPublic') : t('pub.visPrivate'),
+    orientLabel(pubForm.orientation),
+  ];
+  for (const label of tags) {
+    const span = document.createElement('span');
+    span.className = 'pub-tag';
+    span.textContent = label;
+    pubSuccessTags.appendChild(span);
+  }
+
+  setPublishPhase('success');
+});
+
+pubAbortBtn?.addEventListener('click', () => {
+  publishRunToken++;
+  setPublishPhase('form');
+});
+
+pubCopyShareBtn?.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(pubForm.shareUrl);
+    pubCopyShareBtn.textContent = t('cta.copied');
+    setTimeout(() => {
+      pubCopyShareBtn.textContent = t('pub.copyLink');
+    }, 1600);
+  } catch {}
+});
+
+document.addEventListener('keydown', (ev) => {
+  if (ev.key !== 'Escape') return;
+  if (!previewOverlay.hidden) {
+    closeGamePreview(previewReturnTarget === 'publish');
+  } else if (!pubOverlay.hidden && pubProgressPhase.hidden) {
+    closePublishModal();
+  }
+});
+
+/* ==========================================================================
+   6. Tabs, Copy, Upload ZIP Pipeline & Paste Link Pipeline
+   ========================================================================== */
 methodTabs.forEach((btn) => {
   btn.addEventListener('click', () => {
     currentMethod = btn.dataset.methodTab;
@@ -790,15 +1405,12 @@ copyBtn?.addEventListener('click', async () => {
   }
 });
 
-/* Upload Local ZIP: Real Byte-Level Inspection -> Checking Bar -> Error Card OR Live Playable Preview */
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
 async function handleZipFile(file) {
   if (!file) return;
   const runId = ++uploadRunToken;
   setStageStatus(null);
+  revokeReadyBundle();
 
-  // Guard non-.zip extensions immediately into the structured diagnostic card
   if (!file.name.toLowerCase().endsWith('.zip')) {
     uploadState = 'error';
     uploadErrorData = { kind: 'not-zip', fileName: file.name };
@@ -806,25 +1418,23 @@ async function handleZipFile(file) {
     return;
   }
 
-  // Enter in-place checking progress state (Figma 52989:1539)
   uploadState = 'checking';
   uploadErrorData = null;
   if (checkingFilename) checkingFilename.textContent = file.name;
   setCheckingProgress(18, 'upload.checkingFiles');
   renderHeroStage(false);
 
-  // Parse real ZIP Central Directory + animate progress smoothly
-  const [inspection] = await Promise.all([inspectZipFile(file), wait(320)]);
+  const [inspection] = await Promise.all([inspectZipFile(file), wait(300)]);
   if (runId !== uploadRunToken) return;
 
   setCheckingProgress(64, 'upload.checkingFiles');
-  await wait(240);
+  await wait(220);
   if (runId !== uploadRunToken) return;
 
   if (inspection.status !== 'ok') {
     uploadState = 'error';
     uploadErrorData = {
-      kind: inspection.status, // 'nested' | 'missing' | 'invalid'
+      kind: inspection.status,
       fileName: file.name,
       folderName: inspection.folderName,
       sampleFiles: inspection.sampleFiles,
@@ -834,8 +1444,7 @@ async function handleZipFile(file) {
     return;
   }
 
-  // Root index.html verified! Unpack assets locally and enter Playable Preview (Figma 52981:649)
-  setCheckingProgress(92, 'upload.foundIndex');
+  setCheckingProgress(90, 'upload.foundIndex');
   try {
     const playable = await buildPlayablePreviewFromZip(inspection);
     if (runId !== uploadRunToken) {
@@ -843,25 +1452,29 @@ async function handleZipFile(file) {
       return;
     }
     setCheckingProgress(100, 'upload.foundIndex');
-    await wait(180);
+    await wait(160);
     if (runId !== uploadRunToken) {
       playable.revokeAll();
       return;
     }
 
-    const cleanTitle = file.name.replace(/\.zip$/i, '');
-    uploadState = 'idle';
-    if (zipInput) zipInput.value = '';
-    renderHeroStage(false);
+    const fallbackTitle = file.name.replace(/\.zip$/i, '');
+    const detectedTitle = (playable.detectedTitle || fallbackTitle).slice(0, 50);
 
-    openGamePreview({
+    readyBundle = {
       type: 'zip',
-      title: cleanTitle,
-      name: file.name,
-      count: inspection.fileCount,
+      fileName: file.name,
+      title: detectedTitle,
+      fileCount: inspection.fileCount,
+      sizeKb: Math.max(1, Math.round(file.size / 1024)),
       frameUrl: playable.entryUrl,
       cleanup: playable.revokeAll,
-    });
+    };
+
+    // Enter Ready Decision Card: user decides whether to Playtest first OR Direct Publish!
+    uploadState = 'ready';
+    if (zipInput) zipInput.value = '';
+    renderHeroStage(false);
   } catch {
     if (runId !== uploadRunToken) return;
     uploadState = 'error';
@@ -880,6 +1493,14 @@ retryZipBtn?.addEventListener('click', () => {
   zipInput?.click();
 });
 
+readyResetBtn?.addEventListener('click', () => {
+  resetUploadToIdle();
+  zipInput?.click();
+});
+
+readyPlayBtn?.addEventListener('click', () => openGamePreview('upload'));
+readyPublishBtn?.addEventListener('click', openPublishModal);
+
 cancelUploadBtn?.addEventListener('click', resetUploadToIdle);
 uploadErrorClose?.addEventListener('click', resetUploadToIdle);
 
@@ -892,23 +1513,49 @@ zipInput?.addEventListener('change', () => {
   if (zipInput.files?.[0]) handleZipFile(zipInput.files[0]);
 });
 
-uploadBlock?.addEventListener('dragover', (e) => {
-  e.preventDefault();
-  uploadBlock.classList.add('is-dragover');
+// Allow dragging a replacement ZIP directly onto dropzone, error card, or ready card
+[uploadBlock, uploadErrorCard, uploadReadyCard].forEach((zone) => {
+  if (!zone) return;
+  zone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    zone.classList.add('is-dragover');
+  });
+  zone.addEventListener('dragleave', () => {
+    zone.classList.remove('is-dragover');
+  });
+  zone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    zone.classList.remove('is-dragover');
+    const file = e.dataTransfer?.files?.[0];
+    if (file) handleZipFile(file);
+  });
 });
 
-uploadBlock?.addEventListener('dragleave', () => {
-  uploadBlock.classList.remove('is-dragover');
-});
+/* Paste Link Form: Supports BOTH Playtest AND Direct Publish */
+function createUrlBundleFromInput() {
+  const parsed = parseValidHttpUrl(urlInput?.value || '');
+  if (!parsed) {
+    setStageStatus('link.invalid', [], true);
+    return null;
+  }
+  setStageStatus(null);
+  if (!readyBundle || readyBundle.type !== 'url' || readyBundle.url !== parsed.href) {
+    revokeReadyBundle();
+    readyBundle = {
+      type: 'url',
+      fileName: parsed.hostname,
+      title: parsed.hostname,
+      host: parsed.hostname,
+      url: parsed.href,
+      frameUrl: parsed.href,
+    };
+  }
+  return readyBundle;
+}
 
-uploadBlock?.addEventListener('drop', (e) => {
-  e.preventDefault();
-  uploadBlock.classList.remove('is-dragover');
-  const file = e.dataTransfer?.files?.[0];
-  if (file) handleZipFile(file);
+linkDirectPublishBtn?.addEventListener('click', () => {
+  if (createUrlBundleFromInput()) openPublishModal();
 });
-
-/* Paste Link Form: Paste -> Host Caption + Preview CTA -> Full-Screen Preview */
 urlInput?.addEventListener('input', () => {
   setStageStatus(null);
   renderLinkBarState();
@@ -932,11 +1579,8 @@ linkBlock?.addEventListener('submit', async (e) => {
         urlInput.value = clip;
         const parsed = parseValidHttpUrl(clip);
         renderLinkBarState();
-        if (!parsed) {
-          setStageStatus('link.invalid', [], true);
-        } else {
-          setStageStatus(null);
-        }
+        if (!parsed) setStageStatus('link.invalid', [], true);
+        else setStageStatus(null);
       } else {
         setStageStatus('link.emptyClipboard', [], false);
         urlInput.focus();
@@ -948,24 +1592,13 @@ linkBlock?.addEventListener('submit', async (e) => {
     return;
   }
 
-  const parsed = parseValidHttpUrl(current);
-  if (!parsed) {
-    setStageStatus('link.invalid', [], true);
-    return;
+  if (createUrlBundleFromInput()) {
+    openGamePreview('upload');
   }
-
-  setStageStatus(null);
-  openGamePreview({
-    type: 'url',
-    title: parsed.hostname,
-    host: parsed.hostname,
-    url: parsed.href,
-    frameUrl: parsed.href,
-  });
 });
 
 /* ==========================================================================
-   4. Language Switcher Menu (Modern Web Guidance Popover + Fallbacks)
+   7. Language Switcher Menu (Modern Web Guidance Popover + Fallbacks)
    ========================================================================== */
 const langTrigger = document.getElementById('lang-trigger');
 const langPopover = document.getElementById('lang-popover');
@@ -1041,6 +1674,10 @@ function applyLanguage(langCode) {
     urlInput.placeholder = t('link.placeholder');
     urlInput.setAttribute('aria-label', t('link.placeholder'));
   }
+  if (pubNameInput) pubNameInput.placeholder = t('pub.namePlaceholder');
+  if (pubDescInput) pubDescInput.placeholder = t('pub.descPlaceholder');
+  if (pubInstrInput) pubInstrInput.placeholder = t('pub.instrPlaceholder');
+
   const faqGuideImg = document.querySelector('.faq-guide');
   if (faqGuideImg) {
     faqGuideImg.alt = langCode === 'en' ? 'Wana FAQ pixel detective cat' : 'Wana FAQ 像素侦探猫';
@@ -1050,6 +1687,7 @@ function applyLanguage(langCode) {
 
   renderHeroStage(true);
   renderPreviewOverlayText();
+  if (!pubOverlay.hidden) syncPublishFormUI();
 }
 
 langItems.forEach((item) => {
@@ -1068,7 +1706,7 @@ langItems.forEach((item) => {
 });
 
 /* ==========================================================================
-   5. Exclusive Native <details> Accordion Fallback (Modern Web Guidance)
+   8. Exclusive Native <details> Accordion Fallback (Modern Web Guidance)
    ========================================================================== */
 if (!Object.hasOwn(HTMLDetailsElement.prototype, 'name')) {
   document.addEventListener(

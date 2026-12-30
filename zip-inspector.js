@@ -3,7 +3,7 @@
  *
  * - Reads real ZIP entries directly from ArrayBuffer (supports UTF-8 filenames).
  * - Detects:
- *     1. status: 'ok'       -> root contains index.html (and unpacks assets into Blob URLs for live iframe play)
+ *     1. status: 'ok'       -> root contains index.html (extracts <title>, builds Blob URLs + virtual fetch shim)
  *     2. status: 'nested'   -> index.html is nested inside a subfolder (e.g. dist/index.html)
  *     3. status: 'missing'  -> valid ZIP, but contains no index.html (returns sample entry names found)
  *     4. status: 'invalid'  -> not a valid ZIP archive
@@ -65,9 +65,6 @@ function findEocdOffset(view) {
   return -1;
 }
 
-/**
- * Parse Central Directory entries from a ZIP File.
- */
 export async function inspectZipFile(file) {
   const buf = await file.arrayBuffer();
   const view = new DataView(buf);
@@ -75,19 +72,19 @@ export async function inspectZipFile(file) {
   const decoder = new TextDecoder('utf-8', { fatal: false });
 
   if (buf.byteLength < 22) {
-    return { status: 'invalid', entries: [], fileCount: 0, buf, view, bytes };
+    return { status: 'invalid', entries: [], fileCount: 0, totalBytes: file.size, buf, view, bytes };
   }
 
   const eocdOffset = findEocdOffset(view);
   if (eocdOffset < 0) {
-    return { status: 'invalid', entries: [], fileCount: 0, buf, view, bytes };
+    return { status: 'invalid', entries: [], fileCount: 0, totalBytes: file.size, buf, view, bytes };
   }
 
   const totalEntries = view.getUint16(eocdOffset + 10, true);
   const cdOffset = view.getUint32(eocdOffset + 16, true);
 
   if (cdOffset >= buf.byteLength) {
-    return { status: 'invalid', entries: [], fileCount: 0, buf, view, bytes };
+    return { status: 'invalid', entries: [], fileCount: 0, totalBytes: file.size, buf, view, bytes };
   }
 
   const entries = [];
@@ -121,11 +118,16 @@ export async function inspectZipFile(file) {
 
   const rootIndex = entries.find((e) => e.name.toLowerCase() === 'index.html');
   if (rootIndex) {
+    const hasScript = entries.some((e) => /\.(js|mjs|html)$/i.test(e.name));
+    const hasMedia = entries.some((e) => /\.(png|jpg|jpeg|webp|svg|glb|gltf|mp3|wav|ogg)$/i.test(e.name));
     return {
       status: 'ok',
       rootIndex,
       entries,
       fileCount: entries.length,
+      totalBytes: file.size,
+      hasScript,
+      hasMedia,
       buf,
       view,
       bytes,
@@ -142,6 +144,7 @@ export async function inspectZipFile(file) {
       folderName,
       entries,
       fileCount: entries.length,
+      totalBytes: file.size,
       buf,
       view,
       bytes,
@@ -153,6 +156,7 @@ export async function inspectZipFile(file) {
     sampleFiles: entries.slice(0, 3).map((e) => e.name),
     entries,
     fileCount: entries.length,
+    totalBytes: file.size,
     buf,
     view,
     bytes,
@@ -195,17 +199,23 @@ function resolveRelativePath(baseDir, ref) {
   return stack.join('/');
 }
 
+function extractHtmlTitle(html) {
+  const match = html.slice(0, 24000).match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  if (!match) return '';
+  return match[1].replace(/\s+/g, ' ').trim();
+}
+
 /**
  * Unpack a validated root-index H5 ZIP into live Blob URLs so it boots inside an iframe.
- * Returns { entryUrl, revokeAll() }.
+ * Also injects a lightweight virtual-FS fetch/XHR shim when sibling assets exist.
+ * Returns { entryUrl, detectedTitle, revokeAll() }.
  */
 export async function buildPlayablePreviewFromZip(inspection) {
   const { rootIndex, entries, view, bytes } = inspection;
   const createdUrls = [];
-  const assetMap = new Map(); // normalized path -> blob URL
+  const assetMap = new Map();
   const cssEntries = [];
 
-  // 1. Extract non-HTML, non-CSS binary/JS assets first
   for (const entry of entries) {
     if (entry === rootIndex) continue;
     if (entry.name.toLowerCase().endsWith('.css')) {
@@ -219,11 +229,10 @@ export async function buildPlayablePreviewFromZip(inspection) {
       assetMap.set(entry.name, url);
       assetMap.set(entry.name.toLowerCase(), url);
     } catch {
-      // Skip unreadable optional asset
+      // Skip optional unreadable asset
     }
   }
 
-  // 2. Rewrite relative url(...) inside CSS files and create Blob URLs
   const textDecoder = new TextDecoder('utf-8');
   for (const cssEntry of cssEntries) {
     try {
@@ -246,24 +255,36 @@ export async function buildPlayablePreviewFromZip(inspection) {
     }
   }
 
-  // 3. Extract and rewrite root index.html references
   const htmlBytes = await extractEntryBytes(rootIndex, view, bytes);
   let html = textDecoder.decode(htmlBytes);
+  const detectedTitle = extractHtmlTitle(html);
 
-  html = html.replace(
-    /\b(src|href)\s*=\s*(['"])([^'"]+)\2/gi,
-    (match, attr, quote, ref) => {
-      const resolved = resolveRelativePath('', ref);
-      const mapped = resolved && (assetMap.get(resolved) || assetMap.get(resolved.toLowerCase()));
-      return mapped ? `${attr}=${quote}${mapped}${quote}` : match;
+  if (assetMap.size > 0) {
+    html = html.replace(
+      /\b(src|href)\s*=\s*(['"])([^'"]+)\2/gi,
+      (match, attr, quote, ref) => {
+        const resolved = resolveRelativePath('', ref);
+        const mapped = resolved && (assetMap.get(resolved) || assetMap.get(resolved.toLowerCase()));
+        return mapped ? `${attr}=${quote}${mapped}${quote}` : match;
+      }
+    );
+
+    // Inject virtual ZIP-FS fetch/XHR interceptor for dynamic relative asset fetches
+    const lookupObj = Object.fromEntries(assetMap.entries());
+    const shim = `<script>(function(){var M=${JSON.stringify(lookupObj)};function R(u){if(typeof u!=='string')return null;var c=u.split('#')[0].split('?')[0].replace(/^\\.\\//,'').replace(/^\\//,'');return M[c]||M[c.toLowerCase()]||null;}var F=window.fetch;if(F){window.fetch=function(i,o){var u=typeof i==='string'?i:(i&&i.url);var m=R(u);return m?F.call(this,m,o):F.call(this,i,o);};}var X=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(t,u){var m=R(u);return X.apply(this,[t,m||u].concat([].slice.call(arguments,2)));};})();<\/script>`;
+    if (/<head[^>]*>/i.test(html)) {
+      html = html.replace(/<head[^>]*>/i, (tag) => `${tag}${shim}`);
+    } else {
+      html = `${shim}${html}`;
     }
-  );
+  }
 
   const entryUrl = URL.createObjectURL(new Blob([html], { type: 'text/html; charset=utf-8' }));
   createdUrls.push(entryUrl);
 
   return {
     entryUrl,
+    detectedTitle,
     revokeAll() {
       for (const u of createdUrls) {
         try {

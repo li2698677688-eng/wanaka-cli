@@ -198,7 +198,43 @@
               <button id="cancel-upload-btn" class="cancel-pill-btn" type="button" data-i18n="upload.cancel">取消</button>
             </div>
 
-            <!-- Mode 3c: ZIP Inspection Failure Card (Synced to Figma 52984:695) -->
+            <!-- Mode 3c: ZIP Inspection Passed — Ready Decision Card (Playtest OR Direct Publish) -->
+            <div id="upload-ready-card" class="upload-ready-card" hidden aria-live="polite">
+              <div class="upload-ready-main">
+                <div class="icon-well icon-well-pass" aria-hidden="true">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                </div>
+                <div class="upload-ready-copy">
+                  <div class="upload-ready-head">
+                    <p id="ready-title" class="upload-bar-primary">My Game</p>
+                    <span class="ready-badge" data-i18n="upload.readyBadge">已通过检测</span>
+                  </div>
+                  <p id="ready-meta" class="upload-bar-secondary">index.html · 1 个文件 · 817 KB · 可先试玩确认，或直接填写信息发布</p>
+                </div>
+              </div>
+              <div class="upload-ready-actions">
+                <button id="ready-reset-btn" class="ghost-icon-btn" type="button" title="重新选择 ZIP" aria-label="重新选择 ZIP">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                    <path d="M3 3v5h5" />
+                  </svg>
+                </button>
+                <button id="ready-play-btn" class="secondary-pill-btn" type="button">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <polygon points="6 3 20 12 6 21 6 3" />
+                  </svg>
+                  <span data-i18n="upload.playBtn">试玩预览</span>
+                </button>
+                <button id="ready-publish-btn" class="cta-pill-btn" type="button">
+                  <span data-i18n="upload.publishBtn">直接去发布</span>
+                  <span aria-hidden="true">→</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Mode 3d: ZIP Inspection Failure Card (Synced to Figma 52984:695) -->
             <div id="upload-error-card" class="upload-error-card" hidden role="alert">
               <div class="upload-error-head">
                 <div class="upload-error-title-wrap">
@@ -232,7 +268,7 @@
               </div>
             </div>
 
-            <!-- Mode 4: Paste Game URL / ZIP Link (Idle & Pasted Preview State synced to Figma 52989:1129) -->
+            <!-- Mode 4: Paste Game URL / ZIP Link (Idle & Pasted Preview/Publish State) -->
             <form id="link-block" class="link-pill-bar" hidden novalidate>
               <div class="link-input-wrap">
                 <input
@@ -253,6 +289,7 @@
                   <path d="m9 9 6 6" />
                 </svg>
               </button>
+              <button id="link-direct-publish-btn" class="secondary-pill-btn link-direct-pub-btn" type="button" hidden data-i18n="upload.publishBtn">直接去发布</button>
               <button id="paste-link-btn" class="cta-pill-btn" type="submit">
                 <svg id="paste-link-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
@@ -542,16 +579,21 @@ wanaka project deploy ./my-game</code></pre>
             <path d="m12 19-7-7 7-7" />
             <path d="M19 12H5" />
           </svg>
-          <span data-i18n="preview.back">返回上传页</span>
+          <span id="preview-back-label" data-i18n="preview.back">返回上传页</span>
         </button>
         <span class="preview-sep" aria-hidden="true"></span>
         <h2 id="preview-game-name" class="preview-game-name">My Game</h2>
-        <span class="preview-privacy-badge">
-          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <span id="preview-privacy-badge" class="preview-privacy-badge">
+          <svg id="preview-lock-icon" xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
             <path d="M7 11V7a5 5 0 0 1 10 0v4" />
           </svg>
-          <span data-i18n="preview.private">仅自己可见</span>
+          <svg id="preview-globe-icon" style="display:none" xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+            <path d="M2 12h20" />
+          </svg>
+          <span id="preview-privacy-text" data-i18n="preview.private">仅自己可见</span>
         </span>
       </div>
 
@@ -567,7 +609,12 @@ wanaka project deploy ./my-game</code></pre>
           <span data-i18n="preview.openExt">在新标签页打开</span>
           <span aria-hidden="true">↗</span>
         </a>
-        <button id="preview-replace-btn" class="preview-secondary-btn" type="button" data-i18n="preview.replace">更换文件</button>
+        <button id="preview-copy-share-btn" class="preview-ghost-btn" type="button" hidden data-i18n="pub.copyLink">复制链接</button>
+        <button id="preview-replace-btn" class="preview-ghost-btn" type="button" data-i18n="preview.replace">更换文件</button>
+        <button id="preview-publish-btn" class="preview-primary-btn" type="button">
+          <span id="preview-publish-label" data-i18n="preview.goPublish">去发布游戏</span>
+          <span id="preview-publish-arrow" aria-hidden="true">→</span>
+        </button>
       </div>
     </header>
 
@@ -582,6 +629,243 @@ wanaka project deploy ./my-game</code></pre>
         ></iframe>
       </div>
       <p id="preview-stage-note" class="preview-stage-note"></p>
+    </div>
+  </div>
+
+  <!-- ==================== Publish Game Modal (Synced to Wanaka Studio main PublishGameDialog) ==================== -->
+  <div id="publish-modal-overlay" class="publish-modal-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="publish-modal-title">
+    <div class="publish-modal-panel" id="publish-modal-panel">
+      <header class="publish-modal-head">
+        <div class="publish-modal-head-left">
+          <h2 id="publish-modal-title" class="publish-modal-title" data-i18n="pub.title">发布游戏</h2>
+          <span id="publish-source-pill" class="publish-source-pill">aotai-170km.zip</span>
+        </div>
+        <div class="publish-modal-head-right">
+          <button id="publish-try-play-btn" class="publish-head-play-btn" type="button">
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <polygon points="6 3 20 12 6 21 6 3" />
+            </svg>
+            <span data-i18n="pub.tryPlay">试玩预览</span>
+          </button>
+          <button id="publish-close-btn" class="upload-error-close" type="button" aria-label="关闭发布窗口">
+            <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Phase 1: Form (3-column layout synced to Wanaka Studio main: Media / Basic Info / Publishing Options) -->
+      <form id="publish-form-phase" class="publish-form-phase" novalidate>
+        <div class="publish-form-grid">
+          <!-- Column 1: Game Cover & Media -->
+          <section class="publish-col publish-col-media" aria-label="游戏封面">
+            <div class="pub-col-heading">
+              <h3 data-i18n="pub.mediaHeading">游戏封面 <span class="pub-req">*</span></h3>
+            </div>
+            <div class="pub-cover-box" id="pub-cover-box">
+              <img id="pub-cover-img" class="pub-cover-img" alt="游戏封面预览" hidden />
+              <div id="pub-cover-empty" class="pub-cover-empty">
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+                  <circle cx="9" cy="9" r="2" />
+                  <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+                </svg>
+                <span data-i18n="pub.coverEmpty">上传 16:9 游戏封面，或一键生成</span>
+              </div>
+              <span id="pub-cover-badge" class="pub-cover-badge" hidden>16:9</span>
+            </div>
+            <input id="pub-cover-input" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+            <div class="pub-cover-actions">
+              <button id="pub-upload-cover-btn" class="pub-outline-btn" type="button" data-i18n="pub.uploadCover">上传封面</button>
+              <button id="pub-gen-cover-btn" class="pub-outline-btn" type="button" data-i18n="pub.genCover">自动生成封面</button>
+            </div>
+            <p class="pub-field-hint" data-i18n="pub.coverHint">建议 16:9（PNG / JPG / WebP），用于社区广场与分享卡片展示。</p>
+
+            <!-- Bundle Readiness Summary -->
+            <div class="pub-bundle-card">
+              <div class="pub-bundle-row">
+                <span class="pub-bundle-label" data-i18n="pub.bundleLabel">当前包体</span>
+                <span id="pub-bundle-status" class="pub-bundle-ok">✓ 已通过结构检测</span>
+              </div>
+              <p id="pub-bundle-detail" class="pub-bundle-detail">index.html · 1 个文件 · 817 KB</p>
+            </div>
+          </section>
+
+          <!-- Column 2: Basic Info & Mobile Play Settings (Full-width Name + Clean Aligned Controls) -->
+          <section class="publish-col publish-col-basics" aria-label="基础信息">
+            <div class="pub-col-heading">
+              <h3 data-i18n="pub.basicsHeading">基础信息</h3>
+            </div>
+
+            <label class="pub-field">
+              <span class="pub-label-row">
+                <span><span data-i18n="pub.nameLabel">游戏名称</span> <span class="pub-req">*</span></span>
+                <span id="pub-name-count" class="pub-count">0/50</span>
+              </span>
+              <input id="pub-name-input" class="pub-input" type="text" maxlength="50" required placeholder="给你的游戏起个名字" />
+            </label>
+
+            <div class="pub-field-row-2">
+              <label class="pub-field">
+                <span class="pub-label-row">
+                  <span><span data-i18n="pub.genreLabel">游戏类型</span> <span class="pub-req">*</span></span>
+                </span>
+                <select id="pub-genre-select" class="pub-select" required>
+                  <option value="" disabled selected data-i18n="pub.genrePlaceholder">选择游戏类型</option>
+                  <option value="Action">动作</option>
+                  <option value="Adventure">冒险</option>
+                  <option value="Casual">休闲</option>
+                  <option value="RPG">角色扮演</option>
+                  <option value="Horror">恐怖</option>
+                  <option value="Platformer">平台跳跃</option>
+                  <option value="Puzzle">益智解谜</option>
+                  <option value="Racing">竞速</option>
+                  <option value="Shooter">射击</option>
+                  <option value="Simulation">模拟经营</option>
+                  <option value="Sports">体育</option>
+                  <option value="Strategy">策略</option>
+                  <option value="Other">其他</option>
+                </select>
+              </label>
+
+              <label class="pub-field">
+                <span class="pub-label-row"><span data-i18n="pub.orientLabel">屏幕方向</span></span>
+                <select id="pub-orient-select" class="pub-select">
+                  <option value="landscape" data-i18n="pub.orientLandscape">横屏</option>
+                  <option value="portrait" data-i18n="pub.orientPortrait">竖屏</option>
+                  <option value="adaptive" data-i18n="pub.orientAdaptive">自适应</option>
+                </select>
+              </label>
+            </div>
+
+            <label class="pub-field">
+              <span class="pub-label-row">
+                <span data-i18n="pub.descLabel">游戏简介</span>
+                <span id="pub-desc-count" class="pub-count">0/1000</span>
+              </span>
+              <textarea id="pub-desc-input" class="pub-textarea" rows="3" maxlength="1000" placeholder="介绍一下核心玩法、操作方式或创作灵感…"></textarea>
+            </label>
+
+            <div class="pub-subsection">
+              <p class="pub-sub-title" data-i18n="pub.mobileHeading">移动端游玩配置</p>
+              <label class="pub-switch-row">
+                <span class="pub-switch-copy">
+                  <span class="pub-switch-title" data-i18n="pub.networkLabel">需要联网</span>
+                  <span class="pub-switch-sub" data-i18n="pub.networkSub">展示在 Wanaka Game App 详情页</span>
+                </span>
+                <input id="pub-network-toggle" class="pub-switch-input" type="checkbox" checked />
+              </label>
+
+              <label class="pub-field">
+                <span class="pub-label-row"><span data-i18n="pub.instrLabel">操作说明（选填）</span></span>
+                <input id="pub-instr-input" class="pub-input" type="text" maxlength="400" placeholder="例如：方向键 / 触屏摇杆控制移动，空格跳跃" />
+              </label>
+            </div>
+          </section>
+
+          <!-- Column 3: Publishing Options (Visibility, Content Declaration, Mobile Review, Watermark) -->
+          <section class="publish-col publish-col-options" aria-label="发布选项">
+            <div class="pub-col-heading">
+              <h3 data-i18n="pub.optionsHeading">发布选项</h3>
+            </div>
+
+            <div class="pub-field">
+              <span class="pub-label-row"><span data-i18n="pub.visLabel">可见范围</span></span>
+              <div class="pub-seg-group" role="radiogroup" aria-label="可见范围">
+                <button class="pub-seg-btn" type="button" role="radio" aria-checked="true" data-vis="public" data-i18n="pub.visPublic">公开</button>
+                <button class="pub-seg-btn" type="button" role="radio" aria-checked="false" data-vis="private" data-i18n="pub.visPrivate">仅自己可见</button>
+              </div>
+              <p class="pub-field-hint" data-i18n="pub.visHint">公开网页游戏将立即上线，发布后可能接受平台合规复核。</p>
+            </div>
+
+            <div class="pub-field">
+              <span class="pub-label-row">
+                <span><span data-i18n="pub.declLabel">内容声明</span> <span class="pub-req">*</span></span>
+              </span>
+              <p class="pub-field-hint pub-decl-q" data-i18n="pub.declQuestion">游戏内是否包含以下需要声明的内容？</p>
+              <div class="pub-seg-group" role="radiogroup" aria-label="内容声明">
+                <button class="pub-seg-btn" type="button" role="radio" aria-checked="false" data-decl="no" data-i18n="pub.declNo">否（无敏感内容）</button>
+                <button class="pub-seg-btn" type="button" role="radio" aria-checked="false" data-decl="yes" data-i18n="pub.declYes">是（选择涉及项）</button>
+              </div>
+              <div id="pub-decl-topics" class="pub-decl-topics" hidden>
+                <label class="pub-check-row"><input type="checkbox" value="violence" /> <span data-i18n="pub.tViolence">战斗或暴力画面</span></label>
+                <label class="pub-check-row"><input type="checkbox" value="blood" /> <span data-i18n="pub.tBlood">血腥或受伤细节</span></label>
+                <label class="pub-check-row"><input type="checkbox" value="horror" /> <span data-i18n="pub.tHorror">恐怖或惊吓元素</span></label>
+                <label class="pub-check-row"><input type="checkbox" value="sexual_content" /> <span data-i18n="pub.tSexual">性暗示或裸露内容</span></label>
+                <label class="pub-check-row"><input type="checkbox" value="strong_language" /> <span data-i18n="pub.tLanguage">粗俗或冒犯性语言</span></label>
+              </div>
+            </div>
+
+            <div class="pub-subsection">
+              <p class="pub-sub-title" data-i18n="pub.mobileReviewHeading">移动端分发</p>
+              <label class="pub-switch-row" id="pub-mobile-row">
+                <span data-i18n="pub.submitMobile">同时提交到 Wanaka 移动端</span>
+                <input id="pub-mobile-toggle" class="pub-switch-input" type="checkbox" checked />
+              </label>
+              <label class="pub-switch-row" id="pub-quicktrial-row">
+                <span data-i18n="pub.quickTrial">包含快速试玩（Quick Trial）</span>
+                <input id="pub-quicktrial-toggle" class="pub-switch-input" type="checkbox" checked />
+              </label>
+              <p id="pub-private-mobile-hint" class="pub-field-hint" hidden data-i18n="pub.privateMobileHint">仅自己可见的私密游戏不会提交到公开移动端广场。</p>
+              <label class="pub-switch-row">
+                <span data-i18n="pub.noWatermark">去除 Wanaka 水印</span>
+                <input id="pub-watermark-toggle" class="pub-switch-input" type="checkbox" />
+              </label>
+            </div>
+          </section>
+        </div>
+
+        <footer class="publish-modal-foot">
+          <p id="publish-validation-hint" class="publish-validation-hint" role="status" aria-live="polite"></p>
+          <div class="publish-foot-actions">
+            <button id="publish-cancel-btn" class="cancel-pill-btn" type="button" data-i18n="upload.cancel">取消</button>
+            <button id="publish-submit-btn" class="cta-pill-btn" type="submit" disabled data-i18n="pub.confirmBtn">确认发布</button>
+          </div>
+        </footer>
+      </form>
+
+      <!-- Phase 2: Publishing Verification & Packaging Progress (Synced to Wanaka Studio main) -->
+      <div id="publish-progress-phase" class="publish-progress-phase" hidden aria-live="polite">
+        <div class="pub-prog-ring" aria-hidden="true"></div>
+        <h3 id="publish-stage-title" class="pub-prog-title">正在校验封面与配置…</h3>
+        <p id="publish-stage-sub" class="pub-prog-sub">正在检测游戏包体完整性并准备发布，请稍候。</p>
+        <ul class="pub-checklist" id="publish-checklist">
+          <li data-step="0"><span class="step-dot"></span><span data-i18n="pub.step1">校验封面图、游戏类型与内容声明</span></li>
+          <li data-step="1"><span class="step-dot"></span><span data-i18n="pub.step2">打包并检测 H5 游戏包资源完整性</span></li>
+          <li data-step="2"><span class="step-dot"></span><span data-i18n="pub.step3">提交发布并生成可分享试玩链接</span></li>
+        </ul>
+        <div class="pub-prog-actions">
+          <button id="publish-abort-btn" class="cancel-pill-btn" type="button" data-i18n="pub.cancelPublishing">取消发布</button>
+        </div>
+      </div>
+
+      <!-- Phase 3: Published Success Sheet (Synced to Wanaka Studio main — Pure Monochrome) -->
+      <div id="publish-success-phase" class="publish-success-phase" hidden aria-live="polite">
+        <div class="pub-success-icon" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+        </div>
+        <h3 id="pub-success-heading" class="pub-success-heading" data-i18n="pub.successTitle">发布成功</h3>
+        <div class="pub-success-card">
+          <img id="pub-success-cover" class="pub-success-cover" alt="" />
+          <div class="pub-success-info">
+            <strong id="pub-success-name" class="pub-success-name">Game Name</strong>
+            <div id="pub-success-tags" class="pub-success-tags"></div>
+            <p id="pub-success-desc" class="pub-success-desc"></p>
+          </div>
+        </div>
+        <div class="pub-share-link-bar">
+          <code id="pub-share-url" class="pub-share-url">https://wanaka.app/play/demo</code>
+          <button id="pub-copy-share-btn" class="cta-pill-btn pub-copy-share-btn" type="button" data-i18n="pub.copyLink">复制链接</button>
+        </div>
+        <div class="pub-success-actions">
+          <button id="pub-done-btn" class="cancel-pill-btn" type="button" data-i18n="pub.done">完成</button>
+          <button id="pub-open-game-btn" class="cta-pill-btn" type="button" data-i18n="pub.openGame">打开游戏试玩</button>
+        </div>
+      </div>
     </div>
   </div>
 
