@@ -1,42 +1,61 @@
 /**
- * Wanaka Hero — Dynamic Split B&W / Color ASCII Canvas + Driving Car + Single-Ring Ripple
+ * Wanaka Hero — Interactive 3D-Perspective Split B&W/Color ASCII Canvas
  *
- * Samples ./assets/hero-ascii-coast.jpg (clean coastal highway) and animates
- * ./assets/hero-car-sprite.png continuously along the curving road:
- *  - Emerges small from the far-left wireframe bend in pure Black & White ASCII
- *  - Drives smoothly across the center highway, transitioning column-by-column
- *    from B&W monochrome into vivid lime-green & red-taillight colored ASCII
- *  - Cruises into the colorful synthwave right curve, shrinks into the far-right
- *    cliff distance, fades out cleanly, and re-emerges from the left
- *  - Clicking anywhere on the hero backdrop emits ONE clean single water-ripple
- *    ring expanding outward (B&W on the left arc, colorful on the right arc)
+ * Features:
+ *  1. Elevated hero framing (configurable vertical offset)
+ *  2. True 3D-perspective retro sports coupe (car-3d.js) whose yaw & headlights/taillights
+ *     follow the real U-shaped highway geometry: front-3/4 w/ white headlights emerging
+ *     from far-left in B&W -> side profile misting softly through center -> iconic rear-3/4
+ *     lime-green coupe w/ 4 red square taillights cruising into sunset -> far-right vanish
+ *  3. Silky wide B&W -> Color gradient with organic dithering + Gaussian center mist fade
+ *     so there is zero harsh dividing line in the middle
+ *  4. Strict ASCII-content hit testing on click: clicking empty sky does NOT spawn ripples;
+ *     clicking on ASCII artwork or the moving car emits a single soft, translucent water ripple
+ *  5. Fine configurable ASCII cell spacing & glyph scale + delicate ambient ASCII texture
+ *     across empty dark areas
+ *  6. Live real-time tuning API (getConfig / setConfig / resetConfig) for the slider panel
  */
 
-const ASCII_CHARS = [' ', '.', ':', '-', '=', '+', '*', 'x', '#', '%', '@'];
-const BRIGHT_LEVELS = [0.05, 0.16, 0.28, 0.42, 0.56, 0.7, 0.82, 0.92, 1.0];
+import { renderCar3D } from './car-3d.js?v=20261231c';
 
-const SPLIT_START = 0.44;
-const SPLIT_END = 0.56;
+const ASCII_CHARS = [' ', '.', '·', ':', '-', '=', '+', '*', 'x', '#', '%', '@'];
+const AMBIENT_CHARS = [1, 2, 3, 4]; // '.', '·', ':', '-'
+const BRIGHT_LEVELS = [0.05, 0.11, 0.18, 0.27, 0.38, 0.5, 0.64, 0.78, 0.9, 1.0];
 
-// Waypoints along the exact highway lane in normalized 16:9 artwork coordinates [0..1]
-// Format: { u, x, y, scale, tiltDeg }
+// Real 3D highway trajectory in normalized 16:9 artwork coordinates [0..1]
+// yawDeg: -46 (front-3/4 facing down-right on left bend) -> 0 (side profile) -> +44 (rear-3/4 right curve) -> +76 (rear vanish)
 const ROAD_WAYPOINTS = [
-  { u: 0.0, x: 0.088, y: 0.678, scale: 0.28, tiltDeg: 9 },
-  { u: 0.14, x: 0.155, y: 0.728, scale: 0.5, tiltDeg: 10 },
-  { u: 0.3, x: 0.295, y: 0.766, scale: 0.74, tiltDeg: 4.5 },
-  { u: 0.48, x: 0.485, y: 0.782, scale: 0.88, tiltDeg: -0.5 },
-  { u: 0.66, x: 0.695, y: 0.758, scale: 0.96, tiltDeg: -5.5 },
-  { u: 0.82, x: 0.862, y: 0.7, scale: 1.0, tiltDeg: -10.5 },
-  { u: 0.92, x: 0.952, y: 0.644, scale: 0.68, tiltDeg: -14.5 },
-  { u: 1.0, x: 0.986, y: 0.602, scale: 0.34, tiltDeg: -16 },
+  { u: 0.0, x: 0.088, y: 0.674, scale: 0.28, yawDeg: -46, slopeDeg: -7 },
+  { u: 0.14, x: 0.155, y: 0.728, scale: 0.48, yawDeg: -28, slopeDeg: -5.5 },
+  { u: 0.3, x: 0.295, y: 0.768, scale: 0.68, yawDeg: -10, slopeDeg: -2 },
+  { u: 0.48, x: 0.49, y: 0.782, scale: 0.78, yawDeg: 6, slopeDeg: 0 },
+  { u: 0.66, x: 0.695, y: 0.758, scale: 0.88, yawDeg: 24, slopeDeg: 4 },
+  { u: 0.82, x: 0.865, y: 0.698, scale: 0.96, yawDeg: 44, slopeDeg: 7 },
+  { u: 0.92, x: 0.952, y: 0.642, scale: 0.62, yawDeg: 62, slopeDeg: 8.5 },
+  { u: 1.0, x: 0.986, y: 0.602, scale: 0.28, yawDeg: 76, slopeDeg: 9 },
 ];
 
-const CAR_DRIVE_DURATION = 12.2; // seconds to cruise from far-left to far-right vanish
-const CAR_PAUSE_DURATION = 1.1; // calm breath before re-emerging from the far left
-const CAR_CYCLE_DURATION = CAR_DRIVE_DURATION + CAR_PAUSE_DURATION;
+const CAR_DRIVE_BASE_SEC = 12.8;
+const CAR_PAUSE_BASE_SEC = 1.0;
+
+export const DEFAULT_CONFIG = Object.freeze({
+  cellStep: 5,          // Horizontal grid cell size in CSS px (4..12)
+  glyphScale: 0.84,     // Character stroke scale relative to cell height (0.55..1.25)
+  offsetY: -0.05,       // Vertical artwork offset (-0.20..+0.20; negative = higher up)
+  ambientOpacity: 0.11, // Subtle ASCII grain opacity in empty black sky (0..0.35)
+  ambientDensity: 0.48, // Coverage density of subtle ambient ASCII grain (0.10..1.0)
+  centerMist: 0.66,     // Soft Gaussian fade/mist across the center road & car (0..0.92)
+  splitFeather: 0.48,   // Width of smooth B&W -> Color gradient transition (0.10..0.75)
+  carSpeed: 0.9,        // Driving speed multiplier (0.25..2.0)
+  carScale: 1.0,        // Car size multiplier (0.6..1.5)
+  rippleOpacity: 0.28,  // Soft translucent ripple strength (0.05..0.80)
+  rippleWidth: 74,      // Single water-ripple ring thickness in px (24..140)
+  rippleSpeed: 310,     // Radial ripple expansion speed in px/s (150..600)
+});
 
 function smoothstep(edge0, edge1, x) {
-  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  const span = Math.max(0.0001, edge1 - edge0);
+  const t = Math.max(0, Math.min(1, (x - edge0) / span));
   return t * t * (3 - 2 * t);
 }
 
@@ -52,26 +71,47 @@ function sampleRoadPose(u) {
     if (clamped >= a.u && clamped <= b.u) {
       const span = Math.max(0.0001, b.u - a.u);
       const local = (clamped - a.u) / span;
-      // Smooth hermite interpolation for graceful curving motion
       const s = local * local * (3 - 2 * local);
+
       const x = a.x + (b.x - a.x) * local;
       const y = a.y + (b.y - a.y) * s;
       const scale = a.scale + (b.scale - a.scale) * local;
-      const tiltDeg = a.tiltDeg + (b.tiltDeg - a.tiltDeg) * s;
+      const yawDeg = a.yawDeg + (b.yawDeg - a.yawDeg) * s;
+      const slopeDeg = a.slopeDeg + (b.slopeDeg - a.slopeDeg) * s;
 
-      // Smooth fade-in from far left & fade-out into far right distance
       const fadeIn = smoothstep(0.0, 0.085, clamped);
       const fadeOut = 1 - smoothstep(0.89, 1.0, clamped);
-      const alpha = fadeIn * fadeOut;
-      return { x, y, scale, tiltRad: (tiltDeg * Math.PI) / 180, alpha };
+      return {
+        x,
+        y,
+        scale,
+        yawRad: (yawDeg * Math.PI) / 180,
+        slopeRad: (slopeDeg * Math.PI) / 180,
+        alpha: fadeIn * fadeOut,
+      };
     }
   }
   const last = ROAD_WAYPOINTS[ROAD_WAYPOINTS.length - 1];
-  return { x: last.x, y: last.y, scale: last.scale, tiltRad: (last.tiltDeg * Math.PI) / 180, alpha: 0 };
+  return {
+    x: last.x,
+    y: last.y,
+    scale: last.scale,
+    yawRad: (last.yawDeg * Math.PI) / 180,
+    slopeRad: (last.slopeDeg * Math.PI) / 180,
+    alpha: 0,
+  };
 }
 
 export function mountTerminalWorld(container, interactionRoot) {
-  if (!container) return { destroy() {}, spawnRipple() {} };
+  if (!container) {
+    return {
+      destroy() {},
+      spawnRipple() {},
+      getConfig: () => ({ ...DEFAULT_CONFIG }),
+      setConfig() {},
+      resetConfig() {},
+    };
+  }
 
   const rootEl = interactionRoot || container.parentElement || document;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -81,42 +121,53 @@ export function mountTerminalWorld(container, interactionRoot) {
   container.appendChild(canvas);
 
   const ctx = canvas.getContext('2d', { alpha: true });
-  if (!ctx) return { destroy() {}, spawnRipple() {} };
+  if (!ctx) {
+    return {
+      destroy() {},
+      spawnRipple() {},
+      getConfig: () => ({ ...DEFAULT_CONFIG }),
+      setConfig() {},
+      resetConfig() {},
+    };
+  }
+
+  // Live mutable tuning parameters
+  const cfg = { ...DEFAULT_CONFIG };
 
   let width = 1440;
   let height = 810;
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
-  let cellW = 6;
-  let cellH = 8;
+  let cellW = 5;
+  let cellH = 7;
   let cols = 0;
   let rows = 0;
 
-  // Artwork layout rect in ASCII grid cell coordinates (shared by background + moving car!)
   let artGridX = 0;
   let artGridY = 0;
-  let artGridW = 240;
-  let artGridH = 101;
+  let artGridW = 288;
+  let artGridH = 116;
 
-  // Pre-sampled static background fields
+  // Pre-sampled background buffers
   let baseLum = new Float32Array(0);
   let baseR = new Uint8Array(0);
   let baseG = new Uint8Array(0);
   let baseB = new Uint8Array(0);
-  let colColorMix = new Float32Array(0);
+  let cellColorMix = new Float32Array(0); // Per-cell dithered smooth B&W -> Color factor
   let cellJitter = new Float32Array(0);
+  let cellHash2 = new Float32Array(0);
 
-  // Pre-sampled car sprite fields (loaded once from ./assets/hero-car-sprite.png)
-  let carLoaded = false;
-  let carW = 0;
-  let carH = 0;
-  let carAlpha = new Float32Array(0);
-  let carLum = new Float32Array(0);
-  let carR = new Uint8Array(0);
-  let carG = new Uint8Array(0);
-  let carB = new Uint8Array(0);
-  let carMono = new Uint8Array(0);
+  // Reusable offscreen buffer for real-time 3D car rasterization (156x92)
+  const CAR_BUF_W = 156;
+  const CAR_BUF_H = 92;
+  const carCanvas = document.createElement('canvas');
+  carCanvas.width = CAR_BUF_W;
+  carCanvas.height = CAR_BUF_H;
+  const carCtx = carCanvas.getContext('2d', { willReadFrequently: true });
+  let carPixelData = null;
 
-  // Fast pre-rendered white glyph atlas for left B&W side + ambient dots
+  // Track live car bounding box in CSS pixels for accurate click hit-testing
+  let lastCarBoxPx = { active: false, x0: 0, y0: 0, x1: 0, y1: 0 };
+
   let monoAtlas = null;
   let atlasCellW = 0;
   let atlasCellH = 0;
@@ -126,22 +177,18 @@ export function mountTerminalWorld(container, interactionRoot) {
   const sourceImg = new Image();
   sourceImg.decoding = 'async';
 
-  const carImg = new Image();
-  carImg.decoding = 'async';
-
-  // Active single click water ripple (strictly 1 crisp ring expanding outward)
+  // Active single soft click water ripple
   const ripples = [];
   let rafId = 0;
   let destroyed = false;
   let isVisible = true;
-  // Start ~2.2s into drive so user immediately sees the B&W car entering from the left
-  let elapsed = 2.2;
-  let lockedCarU = null;
+  let elapsed = 2.0; // Start with B&W front-3/4 car emerging on the left bend
+  let carClock = 2.0;
   let lastNow = performance.now();
 
   function buildMonoAtlas() {
-    atlasCellW = Math.max(4, Math.round(cellW * dpr));
-    atlasCellH = Math.max(6, Math.round(cellH * dpr));
+    atlasCellW = Math.max(3, Math.round(cellW * dpr));
+    atlasCellH = Math.max(5, Math.round(cellH * dpr));
 
     const atlas = document.createElement('canvas');
     atlas.width = ASCII_CHARS.length * atlasCellW;
@@ -149,8 +196,8 @@ export function mountTerminalWorld(container, interactionRoot) {
     const actx = atlas.getContext('2d');
     if (!actx) return;
 
-    const fontPx = Math.max(7, Math.round(atlasCellH * 1.05));
-    fontSpec = `700 ${fontPx}px "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace`;
+    const fontPx = Math.max(5, Math.round(atlasCellH * cfg.glyphScale));
+    fontSpec = `500 ${fontPx}px "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace`;
     actx.font = fontSpec;
     actx.textAlign = 'center';
     actx.textBaseline = 'middle';
@@ -166,63 +213,25 @@ export function mountTerminalWorld(container, interactionRoot) {
     monoAtlas = atlas;
   }
 
-  function processCarSprite() {
-    if (!carImg.naturalWidth || !carImg.naturalHeight) return;
-    // Downsample sprite to crisp 144x66 lookup buffer (smooth anti-aliased sampling at any road scale)
-    carW = 144;
-    carH = Math.round((carImg.naturalHeight / carImg.naturalWidth) * carW);
-    const off = document.createElement('canvas');
-    off.width = carW;
-    off.height = carH;
-    const octx = off.getContext('2d', { willReadFrequently: true });
-    if (!octx) return;
-
-    octx.clearRect(0, 0, carW, carH);
-    octx.drawImage(carImg, 0, 0, carW, carH);
-    const data = octx.getImageData(0, 0, carW, carH).data;
-
-    const total = carW * carH;
-    carAlpha = new Float32Array(total);
-    carLum = new Float32Array(total);
-    carR = new Uint8Array(total);
-    carG = new Uint8Array(total);
-    carB = new Uint8Array(total);
-    carMono = new Uint8Array(total);
-
-    for (let i = 0; i < total; i++) {
-      const p = i * 4;
-      const a = data[p + 3] / 255;
-      carAlpha[i] = a;
-      if (a < 0.08) continue;
-
-      const pr = data[p];
-      const pg = data[p + 1];
-      const pb = data[p + 2];
-
-      const lum = (0.299 * pr + 0.587 * pg + 0.114 * pb) / 255;
-      const peak = Math.max(pr, pg, pb) / 255;
-      const v = lum * 0.6 + peak * 0.4;
-      // Keep car body silhouette crisp and unmistakable on both B&W and colored sides
-      carLum[i] = Math.min(1, Math.pow(Math.max(0.08, v), 0.46) * 1.32);
-
-      const maxC = Math.max(pr, pg, pb, 1);
-      const lift = Math.min(2.4, 250 / maxC);
-      let cr = pr * (0.28 + 0.72 * lift);
-      let cg = pg * (0.28 + 0.72 * lift);
-      let cb = pb * (0.28 + 0.72 * lift);
-
-      const gray = 0.299 * cr + 0.587 * cg + 0.114 * cb;
-      const sat = 1.3;
-      cr = gray + (cr - gray) * sat;
-      cg = gray + (cg - gray) * sat;
-      cb = gray + (cb - gray) * sat;
-
-      carR[i] = clampByte(cr);
-      carG[i] = clampByte(cg);
-      carB[i] = clampByte(cb);
-      carMono[i] = clampByte(Math.max(gray, maxC * 0.92));
+  function rebuildColorMixField() {
+    const total = cols * rows;
+    if (cellColorMix.length !== total) {
+      cellColorMix = new Float32Array(total);
     }
-    carLoaded = true;
+    const halfFeather = Math.max(0.04, cfg.splitFeather * 0.5);
+    const s0 = 0.5 - halfFeather;
+    const s1 = 0.5 + halfFeather;
+
+    for (let r = 0; r < rows; r++) {
+      const rowOff = r * cols;
+      for (let c = 0; c < cols; c++) {
+        const idx = rowOff + c;
+        const u = (c + 0.5) / Math.max(1, cols);
+        // Gentle organic per-cell dither eliminates any harsh vertical seam line
+        const dither = (cellJitter[idx] - 0.5) * Math.min(0.11, halfFeather * 0.45);
+        cellColorMix[idx] = smoothstep(s0, s1, u + dither);
+      }
+    }
   }
 
   function sampleSourceArtwork() {
@@ -231,18 +240,17 @@ export function mountTerminalWorld(container, interactionRoot) {
     baseR = new Uint8Array(total);
     baseG = new Uint8Array(total);
     baseB = new Uint8Array(total);
-    colColorMix = new Float32Array(cols);
     cellJitter = new Float32Array(total);
-
-    for (let c = 0; c < cols; c++) {
-      const u = (c + 0.5) / Math.max(1, cols);
-      colColorMix[c] = smoothstep(SPLIT_START, SPLIT_END, u);
-    }
+    cellHash2 = new Float32Array(total);
 
     for (let i = 0; i < total; i++) {
-      const h = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
-      cellJitter[i] = h - Math.floor(h);
+      const h1 = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
+      cellJitter[i] = h1 - Math.floor(h1);
+      const h2 = Math.sin(i * 93.989 + 41.173) * 28461.7321;
+      cellHash2[i] = h2 - Math.floor(h2);
     }
+
+    rebuildColorMixField();
 
     if (!imageLoaded || !sourceImg.naturalWidth || !sourceImg.naturalHeight) return;
 
@@ -271,10 +279,10 @@ export function mountTerminalWorld(container, interactionRoot) {
       drawW = hiW * (targetW / width);
       drawX = (hiW - drawW) * 0.5;
     }
-    // Anchor coastal road comfortably below the Hero installer bar so the driving car is 100% unobstructed
-    drawY += hiH * 0.08;
 
-    // Store exact artwork rect in grid-cell coordinates so the moving car hugs the road lane to the pixel
+    // Apply live configurable vertical offset (negative shifts artwork UP as requested)
+    drawY += hiH * cfg.offsetY;
+
     artGridX = drawX / sub;
     artGridY = drawY / sub;
     artGridW = drawW / sub;
@@ -332,36 +340,36 @@ export function mountTerminalWorld(container, interactionRoot) {
         }
 
         const avgLum = sumLum * invSubSq;
-        const pooled = maxLum * 0.74 + avgLum * 0.26;
+        const pooled = maxLum * 0.72 + avgLum * 0.28;
         const idx = rowOffset + c;
 
-        if (pooled <= 0.026) {
+        if (pooled <= 0.028) {
           baseLum[idx] = 0;
           continue;
         }
 
-        const colorMix = colColorMix[c];
-        const gamma = colorMix < 0.5 ? 0.48 : 0.54;
-        const gain = colorMix < 0.5 ? 1.24 : 1.28;
+        const colorMix = cellColorMix[idx];
+        const gamma = colorMix < 0.5 ? 0.52 : 0.56;
+        const gain = colorMix < 0.5 ? 1.18 : 1.24;
         baseLum[idx] = Math.min(1, Math.pow(pooled, gamma) * gain);
 
-        let cr = bestR * 0.84 + (sumR * invSubSq) * 0.16;
-        let cg = bestG * 0.84 + (sumG * invSubSq) * 0.16;
-        let cb = bestB * 0.84 + (sumB * invSubSq) * 0.16;
+        let cr = bestR * 0.82 + (sumR * invSubSq) * 0.18;
+        let cg = bestG * 0.82 + (sumG * invSubSq) * 0.18;
+        let cb = bestB * 0.82 + (sumB * invSubSq) * 0.18;
 
         const maxC = Math.max(cr, cg, cb, 1);
-        const lift = Math.min(2.6, 250 / maxC);
-        cr = cr * (0.28 + 0.72 * lift);
-        cg = cg * (0.28 + 0.72 * lift);
-        cb = cb * (0.28 + 0.72 * lift);
+        const lift = Math.min(2.5, 246 / maxC);
+        cr = cr * (0.3 + 0.7 * lift);
+        cg = cg * (0.3 + 0.7 * lift);
+        cb = cb * (0.3 + 0.7 * lift);
 
         const gray = 0.299 * cr + 0.587 * cg + 0.114 * cb;
-        const sat = 1.28;
+        const sat = 1.24;
         cr = gray + (cr - gray) * sat;
         cg = gray + (cg - gray) * sat;
         cb = gray + (cb - gray) * sat;
 
-        const mono = Math.max(gray, maxC * 0.9);
+        const mono = Math.max(gray, maxC * 0.88);
         baseR[idx] = clampByte(mono + (cr - mono) * colorMix);
         baseG[idx] = clampByte(mono + (cg - mono) * colorMix);
         baseB[idx] = clampByte(mono + (cb - mono) * colorMix);
@@ -372,11 +380,12 @@ export function mountTerminalWorld(container, interactionRoot) {
   function resize() {
     const rect = container.getBoundingClientRect();
     width = Math.max(320, Math.round(rect.width || window.innerWidth));
-    height = Math.max(540, Math.round(rect.height || 810));
+    height = Math.max(520, Math.round(rect.height || 800));
     dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    cellW = width < 640 ? 5 : 6;
-    cellH = width < 640 ? 7 : 8;
+    const mobileScale = width < 640 ? 0.9 : 1;
+    cellW = Math.max(3.5, Math.round(cfg.cellStep * mobileScale * 2) / 2);
+    cellH = Math.max(5, Math.round(cellW * 1.4));
     cols = Math.ceil(width / cellW);
     rows = Math.ceil(height / cellH);
 
@@ -392,16 +401,51 @@ export function mountTerminalWorld(container, interactionRoot) {
     drawFrame(elapsed);
   }
 
+  /**
+   * Strict hit-test: returns true ONLY when clicking directly over visible ASCII artwork
+   * (palm, hills, highway, sunset, cliffs) OR the live moving 3D ASCII car.
+   * Clicking pure empty black sky returns false so no unwanted ripples spawn there.
+   */
+  function hasAsciiContentNear(px, py) {
+    // 1. Check live moving car bounding box
+    if (
+      lastCarBoxPx.active &&
+      px >= lastCarBoxPx.x0 - 18 &&
+      px <= lastCarBoxPx.x1 + 18 &&
+      py >= lastCarBoxPx.y0 - 18 &&
+      py <= lastCarBoxPx.y1 + 18
+    ) {
+      return true;
+    }
+
+    // 2. Sample a ~26px radius in the artwork luminance buffer
+    const cc = Math.round(px / cellW);
+    const cr = Math.round(py / cellH);
+    const radC = Math.max(2, Math.ceil(26 / cellW));
+    const radR = Math.max(2, Math.ceil(26 / cellH));
+    let hits = 0;
+
+    for (let r = Math.max(0, cr - radR); r <= Math.min(rows - 1, cr + radR); r++) {
+      const rowOff = r * cols;
+      for (let c = Math.max(0, cc - radC); c <= Math.min(cols - 1, cc + radC); c++) {
+        if (baseLum[rowOff + c] >= 0.055) {
+          hits++;
+          if (hits >= 3) return true;
+        }
+      }
+    }
+    return false;
+  }
+
   function spawnRipple(px, py, strength = 1.0) {
-    // Strictly ONE clean single water-ripple ring expanding outward at a time
     ripples.length = 0;
     ripples.push({
       x: px,
       y: py,
       start: elapsed,
-      speed: 390,
-      duration: 2.4,
-      ringWidth: 56,
+      speed: cfg.rippleSpeed,
+      duration: 2.35,
+      ringWidth: cfg.rippleWidth,
       strength,
     });
   }
@@ -410,7 +454,7 @@ export function mountTerminalWorld(container, interactionRoot) {
     if (!(target instanceof Element)) return false;
     return Boolean(
       target.closest(
-        'button, a, input, select, textarea, label, pre, [role="tab"], .tab-list, .copy-block, .upload-pill-bar, .upload-checking-bar, .upload-ready-card, .upload-error-card, .link-pill-bar, .lang-switcher, .system-tabs'
+        'button, a, input, select, textarea, label, pre, [role="tab"], .tab-list, .copy-block, .upload-pill-bar, .upload-checking-bar, .upload-ready-card, .upload-error-card, .link-pill-bar, .lang-switcher, .system-tabs, .ascii-tuner'
       )
     );
   }
@@ -423,36 +467,26 @@ export function mountTerminalWorld(container, interactionRoot) {
     const y = ev.clientY - rect.top;
     if (x < 0 || x > rect.width || y < 0 || y > rect.height) return;
 
+    // Requirement #4: Only spawn a ripple when clicking on actual ASCII content (not blank sky)
+    if (!hasAsciiContentNear(x, y)) return;
+
     spawnRipple(x, y, 1.0);
     if (reducedMotion.matches || container.dataset.paused === 'true') {
-      drawFrame(elapsed + 0.22);
+      drawFrame(elapsed + 0.2);
     }
   }
 
-  function getDarkRippleColor(vNorm, mix) {
-    let tr;
-    let tg;
-    let tb;
-    if (vNorm < 0.56) {
-      const k = Math.max(0, Math.min(1, vNorm / 0.56));
-      tr = 210 + 45 * k;
-      tg = 86 + 38 * k;
-      tb = 235 - 70 * k;
-    } else {
-      const k = Math.max(0, Math.min(1, (vNorm - 0.56) / 0.44));
-      tr = 255 - 75 * k;
-      tg = 124 + 118 * k;
-      tb = 165 - 125 * k;
-    }
+  function getAmbientTint(vNorm, mix) {
+    // Whisper-soft synthwave tint on right ambient dots, pure white on left
+    const tr = vNorm < 0.56 ? 215 : 230;
+    const tg = vNorm < 0.56 ? 128 : 168;
+    const tb = vNorm < 0.56 ? 235 : 190;
     return [
       clampByte(255 + (tr - 255) * mix),
       clampByte(255 + (tg - 255) * mix),
       clampByte(255 + (tb - 255) * mix),
     ];
   }
-
-  // Reusable small return object to avoid GC allocations inside the pixel loop
-  const carSampleOut = { hit: false, lum: 0, alpha: 0, r: 0, g: 0, b: 0 };
 
   function drawFrame(t) {
     if (!monoAtlas || !cols || !rows) return;
@@ -478,33 +512,32 @@ export function mountTerminalWorld(container, interactionRoot) {
     const halfCellH = atlasCellH * 0.52;
 
     // ----------------------------------------------------------------------
-    // Compute animated car pose & tight AABB in grid-cell coordinates
+    // 1. Rasterize Real-Time 3D Perspective Car at current road position
     // ----------------------------------------------------------------------
     let carActive = false;
-    let carCenterX = 0;
-    let carCenterY = 0;
-    let carHalfW = 0;
-    let carHalfH = 0;
-    let carCos = 1;
-    let carSin = 0;
+    let carBoxX0 = 0;
+    let carBoxY0 = 0;
+    let carBoxW = 1;
+    let carBoxH = 1;
     let carFade = 0;
+    let carYawRad = 0;
     let carMinC = 1;
     let carMaxC = 0;
     let carMinR = 1;
     let carMaxR = 0;
+    lastCarBoxPx.active = false;
 
-    if (carLoaded && artGridW > 0 && artGridH > 0) {
+    if (carCtx && artGridW > 0 && artGridH > 0) {
+      const cycleTotal = CAR_DRIVE_BASE_SEC + CAR_PAUSE_BASE_SEC;
       let carU = null;
-      if (lockedCarU !== null) {
-        carU = lockedCarU;
-      } else if (reducedMotion.matches) {
-        carU = 0.82; // Reduced-motion fallback parks cleanly on the classic right curve
+
+      if (reducedMotion.matches) {
+        carU = 0.82;
       } else {
-        const cycleT = ((t % CAR_CYCLE_DURATION) + CAR_CYCLE_DURATION) % CAR_CYCLE_DURATION;
-        if (cycleT < CAR_DRIVE_DURATION) {
-          // Gentle speed pacing: smooth emergence from far left, steady cruise across foreground
-          const lin = cycleT / CAR_DRIVE_DURATION;
-          carU = lin * 0.88 + (lin * lin * (3 - 2 * lin)) * 0.12;
+        const cycleT = ((carClock % cycleTotal) + cycleTotal) % cycleTotal;
+        if (cycleT < CAR_DRIVE_BASE_SEC) {
+          const lin = cycleT / CAR_DRIVE_BASE_SEC;
+          carU = lin * 0.9 + (lin * lin * (3 - 2 * lin)) * 0.1;
         }
       }
 
@@ -513,35 +546,46 @@ export function mountTerminalWorld(container, interactionRoot) {
         if (pose.alpha > 0.02) {
           carActive = true;
           carFade = pose.alpha;
+          carYawRad = pose.yawRad;
 
-          // Car full-size width matches the original artwork's car proportion (~17.1% of artwork width)
-          const carPxW = artGridW * cellW * 0.172 * pose.scale;
-          const carPxH = carPxW * (carH / carW);
-          const bobPx = isAnimated ? Math.sin(t * 9.0) * 0.7 * pose.scale : 0;
+          // Render crisp 3D coupe at exact highway perspective angle (front-3/4 -> side -> rear-3/4 -> rear)
+          const wheelSpin = carClock * 9.5;
+          renderCar3D(carCtx, CAR_BUF_W, CAR_BUF_H, pose.yawRad, pose.slopeRad, wheelSpin);
+          carPixelData = carCtx.getImageData(0, 0, CAR_BUF_W, CAR_BUF_H).data;
 
-          // Anchor near bottom-center (wheels sit squarely on the highway lane)
-          carCenterX = (artGridX + pose.x * artGridW) * cellW;
-          carCenterY = (artGridY + pose.y * artGridH) * cellH - carPxH * 0.42 + bobPx;
-          carHalfW = carPxW * 0.5;
-          carHalfH = carPxH * 0.5;
-          carCos = Math.cos(-pose.tiltRad);
-          carSin = Math.sin(-pose.tiltRad);
+          // Map 3D car viewport to exact highway scale
+          const carPxW = artGridW * cellW * 0.195 * pose.scale * cfg.carScale;
+          const carPxH = carPxW * (CAR_BUF_H / CAR_BUF_W);
+          const bobPx = isAnimated ? Math.sin(t * 8.5) * 0.55 * pose.scale : 0;
 
-          // Expand AABB slightly to include trailing tire smoke (left-rear) & taillight asphalt glow (below)
-          const padLeft = carPxW * 0.48;
-          const padRight = carPxW * 0.12;
-          const padTop = carPxH * 0.22;
-          const padBottom = carPxH * 0.58;
+          const centerX = (artGridX + pose.x * artGridW) * cellW;
+          const centerY = (artGridY + pose.y * artGridH) * cellH - carPxH * 0.34 + bobPx;
 
-          carMinC = Math.max(0, Math.floor((carCenterX - carHalfW - padLeft) / cellW));
-          carMaxC = Math.min(cols - 1, Math.ceil((carCenterX + carHalfW + padRight) / cellW));
-          carMinR = Math.max(0, Math.floor((carCenterY - carHalfH - padTop) / cellH));
-          carMaxR = Math.min(rows - 1, Math.ceil((carCenterY + carHalfH + padBottom) / cellH));
+          carBoxX0 = centerX - carPxW * 0.5;
+          carBoxY0 = centerY - carPxH * 0.5;
+          carBoxW = carPxW;
+          carBoxH = carPxH;
+
+          lastCarBoxPx = {
+            active: true,
+            x0: carBoxX0,
+            y0: carBoxY0,
+            x1: carBoxX0 + carBoxW,
+            y1: carBoxY0 + carBoxH,
+          };
+
+          // Expand AABB for headlight glow (ahead on left) + taillight reflection/dust (behind on right)
+          carMinC = Math.max(0, Math.floor((carBoxX0 - carPxW * 0.34) / cellW));
+          carMaxC = Math.min(cols - 1, Math.ceil((carBoxX0 + carPxW * 1.38) / cellW));
+          carMinR = Math.max(0, Math.floor((carBoxY0 - carPxH * 0.12) / cellH));
+          carMaxR = Math.min(rows - 1, Math.ceil((carBoxY0 + carPxH * 1.36) / cellH));
         }
       }
     }
 
-    // Precompute single active ripple descriptor
+    // ----------------------------------------------------------------------
+    // 2. Single Soft Translucent Water Ripple Descriptor
+    // ----------------------------------------------------------------------
     const rCount = ripples.length;
     const rx = new Float32Array(rCount);
     const ry = new Float32Array(rCount);
@@ -560,11 +604,18 @@ export function mountTerminalWorld(container, interactionRoot) {
       rFront[k] = front;
       rMinD[k] = Math.max(0, front - rp.ringWidth);
       rWidth[k] = rp.ringWidth;
-      rAmp[k] = Math.pow(life, 1.15) * rp.strength;
+      rAmp[k] = Math.pow(life, 1.35) * rp.strength;
     }
 
     let lastFillStyle = '';
+    const mistStrength = cfg.centerMist;
+    const ambOpacity = cfg.ambientOpacity;
+    const ambThreshold = 1 - cfg.ambientDensity;
+    const ripOpacity = cfg.rippleOpacity;
 
+    // ----------------------------------------------------------------------
+    // 3. Per-Cell ASCII Field Evaluation & Rendering
+    // ----------------------------------------------------------------------
     for (let r = 0; r < rows; r++) {
       const py = (r + 0.5) * cellH;
       const dyPx = r * atlasCellH;
@@ -572,16 +623,16 @@ export function mountTerminalWorld(container, interactionRoot) {
 
       const vNorm = r / Math.max(1, rows - 1);
       const vFade =
-        vNorm < 0.04
-          ? vNorm / 0.04
-          : vNorm > 0.93
-            ? Math.max(0, (1 - vNorm) / 0.07)
+        vNorm < 0.05
+          ? vNorm / 0.05
+          : vNorm > 0.9
+            ? Math.max(0, (1 - vNorm) / 0.1)
             : 1;
 
       for (let c = 0; c < cols; c++) {
         const idx = rowOffset + c;
-        let waveSum = 0;
-        let energySum = 0;
+        const uNorm = (c + 0.5) / Math.max(1, cols);
+        let waveCrest = 0;
         let dispX = 0;
         let dispY = 0;
 
@@ -601,24 +652,22 @@ export function mountTerminalWorld(container, interactionRoot) {
             const delta = front - dist;
             if (delta < 0 || delta > rWidth[k]) continue;
 
-            // Single sleek water-ripple ring (1 smooth crest, zero multi-ring bullseye echoes)
+            // Smooth single Gaussian-like crest (natural translucent wave)
             const phase = (delta / rWidth[k]) * Math.PI;
             const s = Math.sin(phase);
             const crestPulse = s * s * rAmp[k];
-
-            waveSum += crestPulse;
-            energySum += crestPulse;
+            waveCrest += crestPulse;
 
             if (dist > 1) {
               const invD = 1 / dist;
               const bend = Math.sin(phase * 2) * s * rAmp[k];
-              dispX += dx * invD * bend * 3.0;
-              dispY += dy * invD * bend * 2.2;
+              dispX += dx * invD * bend * 2.4;
+              dispY += dy * invD * bend * 1.8;
             }
           }
         }
 
-        // Source grid cell after single-ring water refraction
+        // Source coordinate after gentle water refraction
         let sc = c;
         let sr = r;
         let srcIdx = idx;
@@ -636,103 +685,147 @@ export function mountTerminalWorld(container, interactionRoot) {
         let srcR = srcIdx >= 0 ? baseR[srcIdx] : 0;
         let srcG = srcIdx >= 0 ? baseG[srcIdx] : 0;
         let srcB = srcIdx >= 0 ? baseB[srcIdx] : 0;
+        let isCarCell = false;
 
         // ------------------------------------------------------------------
-        // Dynamic Moving Car + Exhaust Smoke + Taillight Road Reflection
-        // (Only evaluated inside the car's tight AABB: ~680 cells/frame!)
+        // Composite Live 3D Car + Perspective Lights/Dust (only inside AABB!)
         // ------------------------------------------------------------------
-        if (carActive && sc >= carMinC && sc <= carMaxC && sr >= carMinR && sr <= carMaxR) {
-          carSampleOut.hit = false;
+        if (carActive && carPixelData && sc >= carMinC && sc <= carMaxC && sr >= carMinR && sr <= carMaxR) {
+          const spx = (sc + 0.5) * cellW;
+          const spy = (sr + 0.5) * cellH;
+          const nx = (spx - carBoxX0) / carBoxW; // 0..1 inside car viewport
+          const ny = (spy - carBoxY0) / carBoxH;
+          const localMix = cellColorMix[Math.max(0, Math.min(cols - 1, sc)) + Math.max(0, Math.min(rows - 1, sr)) * cols];
 
-          const spx = (sc + 0.5) * cellW - carCenterX;
-          const spy = (sr + 0.5) * cellH - carCenterY;
-          // Rotate cell into car's local tilted frame
-          const lx = spx * carCos - spy * carSin;
-          const ly = spx * carSin + spy * carCos;
+          let hitCar = false;
+          let cLum = 0;
+          let cAlpha = 0;
+          let cr = 255;
+          let cg = 255;
+          let cb = 255;
 
-          const nx = lx / carHalfW; // -1 (rear) .. +1 (front nose)
-          const ny = ly / carHalfH; // -1 (roof) .. +1 (tires)
+          // A) Direct 3D rasterized coupe pixels
+          if (nx >= 0 && nx < 1 && ny >= 0 && ny < 1) {
+            const bx = Math.min(CAR_BUF_W - 1, Math.floor(nx * CAR_BUF_W));
+            const by = Math.min(CAR_BUF_H - 1, Math.floor(ny * CAR_BUF_H));
+            const bp = (by * CAR_BUF_W + bx) * 4;
+            const ba = carPixelData[bp + 3] / 255;
+            if (ba > 0.2) {
+              const pr = carPixelData[bp];
+              const pg = carPixelData[bp + 1];
+              const pb = carPixelData[bp + 2];
+              const lum = (0.299 * pr + 0.587 * pg + 0.114 * pb) / 255;
+              const peak = Math.max(pr, pg, pb) / 255;
+              const v = lum * 0.58 + peak * 0.42;
 
-          const localMix = colColorMix[Math.max(0, Math.min(cols - 1, sc))];
+              hitCar = true;
+              cAlpha = ba * carFade;
+              cLum = Math.min(1, Math.pow(Math.max(0.08, v), 0.52) * 1.2);
 
-          // 1) Main Car Sprite Body
-          if (nx >= -1 && nx <= 1 && ny >= -1 && ny <= 1) {
-            const sx = Math.min(carW - 1, Math.max(0, Math.floor((nx + 1) * 0.5 * carW)));
-            const sy = Math.min(carH - 1, Math.max(0, Math.floor((ny + 1) * 0.5 * carH)));
-            const ci = sy * carW + sx;
-            const ca = carAlpha[ci] * carFade;
-            if (ca > 0.12) {
-              carSampleOut.hit = true;
-              carSampleOut.alpha = ca;
-              carSampleOut.lum = carLum[ci];
-              const m = carMono[ci];
-              carSampleOut.r = clampByte(m + (carR[ci] - m) * localMix);
-              carSampleOut.g = clampByte(m + (carG[ci] - m) * localMix);
-              carSampleOut.b = clampByte(m + (carB[ci] - m) * localMix);
+              const mono = Math.max(0.299 * pr + 0.587 * pg + 0.114 * pb, Math.max(pr, pg, pb) * 0.9);
+              cr = clampByte(mono + (pr - mono) * localMix);
+              cg = clampByte(mono + (pg - mono) * localMix);
+              cb = clampByte(mono + (pb - mono) * localMix);
             }
           }
 
-          // 2) Trailing Tire Smoke / Dust Puffs behind rear tires (nx in -1.85..-0.85, ny in 0.45..1.18)
-          if (!carSampleOut.hit && nx >= -1.85 && nx <= -0.78 && ny >= 0.35 && ny <= 1.2) {
-            const puffNoise = Math.sin(nx * 9.5 + t * 11.0) * Math.cos(ny * 8.0 - t * 4.5);
-            const dxP = (nx + 1.22) / 0.56;
-            const dyP = (ny - 0.82) / 0.34;
-            const falloff = Math.max(0, 1 - (dxP * dxP + dyP * dyP));
-            const smoke = falloff * (0.42 + 0.32 * puffNoise) * carFade;
-            if (smoke > 0.12) {
-              carSampleOut.hit = true;
-              carSampleOut.alpha = Math.min(0.78, smoke);
-              carSampleOut.lum = Math.min(0.85, smoke * 1.15);
-              // B&W smoke on left, subtle lavender-silver dusk smoke on right
-              carSampleOut.r = clampByte(215 + (195 - 215) * localMix);
-              carSampleOut.g = clampByte(215 + (178 - 215) * localMix);
-              carSampleOut.b = clampByte(215 + (235 - 215) * localMix);
+          // B) Soft Front Headlight Beam Cone when coming from left (yaw < 0.2 rad)
+          if (!hitCar && carYawRad < 0.2 && nx >= 0.72 && nx <= 1.36 && ny >= 0.52 && ny <= 0.98) {
+            const headVis = smoothstep(0.2, -0.35, carYawRad);
+            const dxH = (nx - 0.84) / 0.52;
+            const dyH = (ny - 0.76) / 0.22;
+            const beam = Math.max(0, 1 - (dxH * dxH * 0.9 + dyH * dyH * 1.6)) * headVis * 0.42 * carFade;
+            if (beam > 0.08) {
+              hitCar = true;
+              cAlpha = beam;
+              cLum = beam * 1.05;
+              cr = clampByte(240 + (255 - 240) * localMix);
+              cg = clampByte(240 + (246 - 240) * localMix);
+              cb = clampByte(240 + (210 - 240) * localMix);
             }
           }
 
-          // 3) Taillight Reflection Streak on Asphalt below rear bumper (nx in -1.25..0.15, ny in 0.96..1.85)
-          if (!carSampleOut.hit && nx >= -1.25 && nx <= 0.25 && ny >= 0.94 && ny <= 1.92) {
-            const dxR = (nx + 0.48) / 0.72;
-            const dyR = (ny - 1.32) / 0.54;
-            const streak = Math.exp(-(dxR * dxR * 1.4 + dyR * dyR * 2.2));
-            const roadShimmer = 0.72 + 0.28 * Math.sin(ny * 18.0 - t * 7.5 + sc * 0.4);
-            const glow = streak * roadShimmer * 0.68 * carFade;
-            if (glow > 0.1) {
-              carSampleOut.hit = true;
-              carSampleOut.alpha = glow;
-              carSampleOut.lum = glow * 0.95;
-              // Soft silver-white glow on left B&W asphalt, vivid crimson taillight reflection on right!
-              carSampleOut.r = clampByte(220 + (255 - 220) * localMix);
-              carSampleOut.g = clampByte(220 + (62 - 220) * localMix);
-              carSampleOut.b = clampByte(220 + (78 - 220) * localMix);
+          // C) Soft Taillight Asphalt Reflection & Subtle Tire Dust when banking right (yaw > -0.15 rad)
+          if (!hitCar && carYawRad > -0.15 && nx >= -0.22 && nx <= 0.78 && ny >= 0.78 && ny <= 1.28) {
+            const tailVis = smoothstep(-0.15, 0.4, carYawRad);
+            const dxR = (nx - 0.25) / 0.42;
+            const dyR = (ny - 0.98) / 0.28;
+            const streak = Math.exp(-(dxR * dxR * 1.5 + dyR * dyR * 2.4));
+            const glow = streak * (0.76 + 0.24 * Math.sin(ny * 20 - t * 6.5)) * 0.48 * tailVis * carFade;
+            if (glow > 0.08) {
+              hitCar = true;
+              cAlpha = glow;
+              cLum = glow;
+              cr = clampByte(215 + (255 - 215) * localMix);
+              cg = clampByte(215 + (68 - 215) * localMix);
+              cb = clampByte(215 + (82 - 215) * localMix);
             }
           }
 
-          if (carSampleOut.hit) {
-            const ca = carSampleOut.alpha;
-            if (ca > 0.7) {
-              density = carSampleOut.lum;
-              srcR = carSampleOut.r;
-              srcG = carSampleOut.g;
-              srcB = carSampleOut.b;
+          if (hitCar) {
+            isCarCell = true;
+            if (cAlpha > 0.68) {
+              density = cLum;
+              srcR = cr;
+              srcG = cg;
+              srcB = cb;
             } else {
-              density = Math.max(density, carSampleOut.lum);
-              srcR = clampByte(srcR * (1 - ca) + carSampleOut.r * ca);
-              srcG = clampByte(srcG * (1 - ca) + carSampleOut.g * ca);
-              srcB = clampByte(srcB * (1 - ca) + carSampleOut.b * ca);
+              density = Math.max(density, cLum);
+              srcR = clampByte(srcR * (1 - cAlpha) + cr * cAlpha);
+              srcG = clampByte(srcG * (1 - cAlpha) + cg * cAlpha);
+              srcB = clampByte(srcB * (1 - cAlpha) + cb * cAlpha);
             }
           }
         }
 
-        const jitter = cellJitter[idx];
+        // Requirement #3: Soft Gaussian center atmospheric mist fade (prevents harsh center split!)
+        const distFromCenter = (uNorm - 0.5) / 0.17;
+        const centerBell = Math.exp(-(distFromCenter * distFromCenter));
+        const centerFade = 1 - mistStrength * centerBell;
 
-        // Subtle ambient dot-matrix background where artwork is pure black & no ripple hits
-        if (density < 0.026 && energySum < 0.055) {
-          if ((c & 1) === 0 && (r & 1) === 0 && vFade > 0.25) {
+        if (density >= 0.028) {
+          density *= isCarCell ? (0.35 + 0.65 * centerFade) : centerFade;
+        }
+
+        const jitter = cellJitter[idx];
+        const mix = cellColorMix[idx];
+
+        // ------------------------------------------------------------------
+        // Empty Dark Sky: Subtle Ambient ASCII Grain (+ Whisper Ripple only!)
+        // ------------------------------------------------------------------
+        if (density < 0.028) {
+          // Subtle living ASCII micro-texture in empty space (Requirement #6)
+          const hasGrain = ambOpacity > 0.005 && cellHash2[idx] >= ambThreshold && vFade > 0.15;
+          // Ripple over empty sky stays ultra-subtle (only gently wakes ambient grain, never solid rings)
+          const softRipple = waveCrest * ripOpacity * 0.45;
+
+          if (!hasGrain && softRipple < 0.04) continue;
+
+          let grainAlpha = 0;
+          let charIdx = 1;
+          if (hasGrain) {
+            const breathe = isAnimated
+              ? 0.68 + 0.32 * Math.sin(t * 0.85 + jitter * 14.0 + uNorm * 6.0)
+              : 0.82;
+            // Slightly softer right behind the H1 center title so text stays effortless to read
+            const titleCalm = 1 - 0.32 * centerBell;
+            grainAlpha = ambOpacity * breathe * titleCalm * vFade;
+            charIdx = AMBIENT_CHARS[Math.floor(jitter * AMBIENT_CHARS.length) % AMBIENT_CHARS.length];
+          }
+
+          const finalAlpha = Math.min(0.45, grainAlpha + softRipple * vFade);
+          if (finalAlpha < 0.02) continue;
+
+          if (softRipple > 0.05) {
+            charIdx = Math.max(charIdx, Math.min(6, Math.round(2 + softRipple * 8)));
+          }
+
+          if (mix <= 0.05) {
+            const levelIdx = Math.max(0, Math.min(maxLevel, Math.round(finalAlpha * maxLevel)));
             ctx.drawImage(
               monoAtlas,
-              1 * atlasCellW,
-              0,
+              charIdx * atlasCellW,
+              levelIdx * atlasCellH,
               atlasCellW,
               atlasCellH,
               c * atlasCellW,
@@ -740,35 +833,38 @@ export function mountTerminalWorld(container, interactionRoot) {
               atlasCellW,
               atlasCellH
             );
+          } else {
+            const rgb = getAmbientTint(vNorm, mix * 0.72);
+            const aQuant = Math.round(finalAlpha * 25) / 25;
+            const fill = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${aQuant})`;
+            if (fill !== lastFillStyle) {
+              ctx.fillStyle = fill;
+              lastFillStyle = fill;
+            }
+            ctx.fillText(ASCII_CHARS[charIdx], c * atlasCellW + halfCellW, dyPx + halfCellH);
           }
           continue;
         }
 
+        // ------------------------------------------------------------------
+        // Active ASCII Artwork & Moving 3D Car Cells
+        // ------------------------------------------------------------------
         const shimmer = isAnimated
-          ? Math.sin(t * 1.65 + jitter * 18.0 + c * 0.09) * 0.04
+          ? Math.sin(t * 1.55 + jitter * 18.0 + c * 0.08) * 0.035
           : 0;
 
-        const crest = Math.max(0, waveSum);
-        let visualDensity = 0;
-        let alphaScore = 0;
+        // Soft, natural ripple highlight weighted by configurable rippleOpacity (Requirement #5)
+        const rippleLift = waveCrest * ripOpacity * 1.15;
+        const shade = Math.max(0, Math.min(1, density + shimmer));
+        const visualDensity = Math.min(1, 0.14 + shade * 0.84 + rippleLift * 0.45);
+        const alphaScore = Math.min(1, (0.34 + shade * 0.64 + rippleLift * 0.38) * vFade);
 
-        if (density >= 0.026) {
-          const shade = Math.max(0, Math.min(1, density + shimmer));
-          visualDensity = Math.min(1, 0.18 + shade * 0.84 + crest * 0.42);
-          alphaScore = Math.min(1, (0.42 + shade * 0.62 + crest * 0.3) * vFade);
-        } else {
-          const ringStrength = Math.min(1, energySum * 0.95 + crest * 0.42);
-          visualDensity = Math.min(1, ringStrength * 0.9);
-          alphaScore = Math.min(0.76, (ringStrength * 0.64 + crest * 0.18) * vFade);
-        }
-
-        if (alphaScore < 0.04) continue;
+        if (alphaScore < 0.035) continue;
 
         const charIdx = Math.max(1, Math.min(maxChar, Math.round(visualDensity * maxChar)));
-        const mix = colColorMix[c];
 
-        // FAST PATH: Left side (pure B&W ASCII — including the car while on the left!)
-        if (mix <= 0.001) {
+        // Fast monochrome atlas path on left side
+        if (mix <= 0.002) {
           const levelIdx = Math.max(0, Math.min(maxLevel, Math.round(alphaScore * maxLevel)));
           ctx.drawImage(
             monoAtlas,
@@ -784,26 +880,15 @@ export function mountTerminalWorld(container, interactionRoot) {
           continue;
         }
 
-        // COLOR PATH: Center transition + Right side (vivid RGB ASCII — including the car!)
-        let cr;
-        let cg;
-        let cb;
-
-        if (density >= 0.026) {
-          cr = srcR;
-          cg = srcG;
-          cb = srcB;
-          if (crest > 0.05) {
-            const gleam = Math.min(0.55, crest * 0.45);
-            cr = clampByte(cr + (255 - cr) * gleam);
-            cg = clampByte(cg + (255 - cg) * gleam);
-            cb = clampByte(cb + (255 - cb) * gleam);
-          }
-        } else {
-          const rgb = getDarkRippleColor(vNorm, mix);
-          cr = rgb[0];
-          cg = rgb[1];
-          cb = rgb[2];
+        // Colored RGB ASCII path on right side + smooth feathered transition
+        let cr = srcR;
+        let cg = srcG;
+        let cb = srcB;
+        if (rippleLift > 0.04) {
+          const gleam = Math.min(0.42, rippleLift * 0.5);
+          cr = clampByte(cr + (255 - cr) * gleam);
+          cg = clampByte(cg + (255 - cg) * gleam);
+          cb = clampByte(cb + (255 - cb) * gleam);
         }
 
         const aQuant = Math.round(alphaScore * 20) / 20;
@@ -825,6 +910,7 @@ export function mountTerminalWorld(container, interactionRoot) {
     const paused = container.dataset.paused === 'true' || reducedMotion.matches;
     if (isVisible && !paused) {
       elapsed += dt;
+      carClock += dt * cfg.carSpeed;
       drawFrame(elapsed);
     } else if (isVisible && ripples.length > 0 && !reducedMotion.matches) {
       elapsed += dt;
@@ -834,18 +920,44 @@ export function mountTerminalWorld(container, interactionRoot) {
     rafId = requestAnimationFrame(tick);
   }
 
+  function setConfig(partial) {
+    if (!partial || typeof partial !== 'object') return;
+    let needResize = false;
+    let needAtlas = false;
+    let needSample = false;
+    let needMixOnly = false;
+
+    for (const [k, rawVal] of Object.entries(partial)) {
+      if (!(k in DEFAULT_CONFIG)) continue;
+      const num = Number(rawVal);
+      if (!Number.isFinite(num) || cfg[k] === num) continue;
+      cfg[k] = num;
+      if (k === 'cellStep') needResize = true;
+      else if (k === 'glyphScale') needAtlas = true;
+      else if (k === 'offsetY' || k === 'splitFeather') needSample = true;
+    }
+
+    if (needResize) {
+      resize();
+    } else {
+      if (needAtlas) buildMonoAtlas();
+      if (needSample) sampleSourceArtwork();
+      else if (needMixOnly) rebuildColorMixField();
+      drawFrame(elapsed);
+    }
+  }
+
+  function resetConfig() {
+    setConfig({ ...DEFAULT_CONFIG });
+    return { ...cfg };
+  }
+
   sourceImg.onload = () => {
     imageLoaded = true;
     sampleSourceArtwork();
     drawFrame(elapsed);
   };
-  sourceImg.src = './assets/hero-ascii-coast.jpg';
-
-  carImg.onload = () => {
-    processCarSprite();
-    drawFrame(elapsed);
-  };
-  carImg.src = './assets/hero-car-sprite.png';
+  sourceImg.src = './assets/hero-ascii-coast.jpg?v=20261231c';
 
   const resizeObserver = new ResizeObserver(() => resize());
   resizeObserver.observe(container);
@@ -863,17 +975,11 @@ export function mountTerminalWorld(container, interactionRoot) {
   resize();
   rafId = requestAnimationFrame(tick);
 
-  // QA helpers
-  window.__spawnHeroRipple = (x, y) => {
-    spawnRipple(x ?? width * 0.5, y ?? height * 0.45, 1.0);
-  };
-  window.__setCarProgress = (u) => {
-    lockedCarU = u === null || u === undefined ? null : Math.max(0, Math.min(1, Number(u)));
-    drawFrame(elapsed);
-  };
-
   return {
     spawnRipple,
+    getConfig: () => ({ ...cfg }),
+    setConfig,
+    resetConfig,
     destroy() {
       destroyed = true;
       cancelAnimationFrame(rafId);

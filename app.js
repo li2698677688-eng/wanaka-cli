@@ -1,5 +1,5 @@
-import { mountTerminalWorld } from './terminal-world.js?v=20261231b';
-import { inspectZipFile, buildPlayablePreviewFromZip } from './zip-inspector.js?v=20261231b';
+import { mountTerminalWorld } from './terminal-world.js?v=20261231c';
+import { inspectZipFile, buildPlayablePreviewFromZip } from './zip-inspector.js?v=20261231c';
 
 /* ==========================================================================
    1. Multi-Language Dictionary (Real Wanaka CLI + Wanaka Studio main Publish)
@@ -511,9 +511,88 @@ const motionBtn = document.getElementById('motion-toggle');
 const motionIconPause = document.getElementById('icon-pause');
 const motionIconPlay = document.getElementById('icon-play');
 
+let terminalWorld = null;
 if (heroBgEl) {
-  mountTerminalWorld(heroBgEl, heroBackdropZone);
+  terminalWorld = mountTerminalWorld(heroBgEl, heroBackdropZone);
 }
+
+/* Real-Time Floating ASCII Background Tuning Panel Wiring */
+(function initAsciiTunerPanel() {
+  if (!terminalWorld) return;
+  const pillToggle = document.getElementById('tuner-pill-toggle');
+  const tunerCard = document.getElementById('tuner-card');
+  const collapseBtn = document.getElementById('tuner-collapse-btn');
+  const resetBtn = document.getElementById('tuner-reset-btn');
+  const copyBtnEl = document.getElementById('tuner-copy-btn');
+  const sliders = [...document.querySelectorAll('[data-tuner-key]')];
+
+  function formatTunerVal(key, val) {
+    const n = Number(val);
+    if (key === 'cellStep') return `${n.toFixed(1)} px`;
+    if (key === 'glyphScale' || key === 'carSpeed' || key === 'carScale') return `${n.toFixed(2)}×`;
+    if (key === 'offsetY') return `${n >= 0 ? '+' : ''}${Math.round(n * 100)}%`;
+    if (key === 'rippleWidth') return `${Math.round(n)} px`;
+    if (key === 'rippleSpeed') return `${Math.round(n)} px/s`;
+    return `${Math.round(n * 100)}%`;
+  }
+
+  function syncSlidersFromConfig(conf) {
+    sliders.forEach((input) => {
+      const key = input.dataset.tunerKey;
+      if (!(key in conf)) return;
+      input.value = String(conf[key]);
+      const out = document.querySelector(`[data-tuner-out="${key}"]`);
+      if (out) out.textContent = formatTunerVal(key, conf[key]);
+    });
+  }
+
+  syncSlidersFromConfig(terminalWorld.getConfig());
+
+  sliders.forEach((input) => {
+    input.addEventListener('input', () => {
+      const key = input.dataset.tunerKey;
+      const val = Number(input.value);
+      const out = document.querySelector(`[data-tuner-out="${key}"]`);
+      if (out) out.textContent = formatTunerVal(key, val);
+      terminalWorld.setConfig({ [key]: val });
+    });
+  });
+
+  collapseBtn?.addEventListener('click', () => {
+    if (tunerCard) tunerCard.hidden = true;
+    if (pillToggle) {
+      pillToggle.hidden = false;
+      pillToggle.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  pillToggle?.addEventListener('click', () => {
+    if (tunerCard) tunerCard.hidden = false;
+    pillToggle.hidden = true;
+    pillToggle.setAttribute('aria-expanded', 'true');
+  });
+
+  resetBtn?.addEventListener('click', () => {
+    const fresh = terminalWorld.resetConfig();
+    syncSlidersFromConfig(fresh);
+  });
+
+  copyBtnEl?.addEventListener('click', async () => {
+    const json = JSON.stringify(terminalWorld.getConfig(), null, 2);
+    try {
+      await navigator.clipboard.writeText(json);
+      copyBtnEl.textContent = '已复制 ✓';
+      setTimeout(() => {
+        copyBtnEl.textContent = '复制参数';
+      }, 1800);
+    } catch {
+      copyBtnEl.textContent = '复制失败';
+      setTimeout(() => {
+        copyBtnEl.textContent = '复制参数';
+      }, 1800);
+    }
+  });
+})();
 
 motionBtn?.addEventListener('click', () => {
   const paused = heroBgEl.dataset.paused === 'true';
