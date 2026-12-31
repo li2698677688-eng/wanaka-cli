@@ -1,5 +1,5 @@
-import { mountTerminalWorld } from './terminal-world.js';
-import { inspectZipFile, buildPlayablePreviewFromZip } from './zip-inspector.js';
+import { mountTerminalWorld } from './terminal-world.js?v=20261231b';
+import { inspectZipFile, buildPlayablePreviewFromZip } from './zip-inspector.js?v=20261231b';
 
 /* ==========================================================================
    1. Multi-Language Dictionary (Real Wanaka CLI + Wanaka Studio main Publish)
