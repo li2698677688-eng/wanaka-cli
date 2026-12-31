@@ -1359,10 +1359,14 @@ button.method-card:focus-visible .method-arrow {
 }
 
 /* ==========================================================================
-   6. Workflow Section (Figma 53140:162412: Clean 3-Step Flow + Continue Card)
+   6. Workflow Section (Figma 53140:162412: Flat #1A1A1A Step Cards + Continue Card)
    ========================================================================== */
 .cli-section-workflow {
   padding: 40px 0 44px;
+}
+
+.cli-section-workflow .section-heading {
+  margin-bottom: 30px;
 }
 
 .workflow-grid {
@@ -1374,11 +1378,19 @@ button.method-card:focus-visible .method-arrow {
 .workflow-step {
   display: flex;
   flex-direction: column;
+  padding: 28px;
+  border-radius: 16px;
+  background: var(--surface-card);
+  transition: background-color 0.18s ease;
+}
+
+.workflow-step:hover {
+  background: #202022;
 }
 
 .step-heading {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 12px;
   margin-bottom: 12px;
 }
@@ -1389,21 +1401,21 @@ button.method-card:focus-visible .method-arrow {
   font-weight: 400;
   line-height: 1.1;
   color: #ffffff;
-  letter-spacing: -0.02em;
+  letter-spacing: 0.04em;
 }
 
 .step-heading h3 {
   font-size: 20px;
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 30px;
   color: #ffffff;
 }
 
 .workflow-step p {
   font-size: 15px;
-  line-height: 1.65;
+  line-height: 24px;
   color: var(--text-secondary);
-  margin-bottom: 14px;
+  margin-bottom: 8px;
   flex: 1 1 auto;
 }
 
@@ -1411,45 +1423,52 @@ button.method-card:focus-visible .method-arrow {
   display: block;
   font-family: var(--font-ui);
   font-size: 11px;
-  line-height: 1.45;
-  color: rgba(255, 255, 255, 0.56);
+  line-height: 21px;
+  letter-spacing: -0.02em;
+  color: rgba(255, 255, 255, 0.6);
 }
 
 .continue-card {
-  margin-top: 32px;
+  margin-top: 30px;
   display: grid;
-  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+  grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
   align-items: center;
   gap: 28px;
-  padding: 26px 30px;
+  min-height: 120px;
+  padding: 28px;
   border-radius: 16px;
-  background: var(--surface-canvas);
-  border: 1px solid var(--border-default);
+  background: var(--surface-card);
+  border: 0;
+  transition: background-color 0.18s ease;
+}
+
+.continue-card:hover {
+  background: #202022;
 }
 
 .continue-card h3 {
   font-size: 20px;
-  font-weight: 700;
-  line-height: 1.35;
+  font-weight: 500;
+  line-height: 30px;
   color: #ffffff;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .continue-card p {
   font-size: 15px;
-  line-height: 1.65;
+  line-height: 24px;
   color: var(--text-secondary);
 }
 
 .continue-flow-box {
-  padding: 18px 20px;
+  padding: 18px;
   border-radius: 12px;
-  background: var(--surface-card);
+  background: transparent;
   color: #ffffff;
   font-family: var(--font-ui);
   font-size: 13px;
-  font-weight: 500;
-  line-height: 1.6;
+  font-weight: 400;
+  line-height: 24px;
   text-align: left;
 }
 
@@ -2827,7 +2846,11 @@ button.method-card:focus-visible .method-arrow {
 
   .continue-card {
     grid-template-columns: 1fr;
-    gap: 20px;
+    gap: 16px;
+  }
+
+  .continue-flow-box {
+    padding: 0;
   }
 
   .faq-inner {
