@@ -16,27 +16,33 @@
  *  6. Live real-time tuning API (getConfig / setConfig / resetConfig) for the slider panel
  */
 
-import { renderCar3D } from './car-3d.js?v=20261231d';
+import { renderCar3D } from './car-3d.js?v=20261231e';
 
 const ASCII_CHARS = [' ', '.', '·', ':', '-', '=', '+', '*', 'x', '#', '%', '@'];
 const AMBIENT_CHARS = [1, 2, 3, 4]; // '.', '·', ':', '-'
 const BRIGHT_LEVELS = [0.05, 0.11, 0.18, 0.27, 0.38, 0.5, 0.64, 0.78, 0.9, 1.0];
 
-// Real 3D highway trajectory in normalized 16:9 artwork coordinates [0..1]
-// yawDeg: -46 (front-3/4 facing down-right on left bend) -> 0 (side profile) -> +44 (rear-3/4 right curve) -> +76 (rear vanish)
+// Full coastal bay U-turn highway loop in normalized 16:9 artwork coordinates [0..1]
+// Matches exact road geometry: upper-left back bend (heading left, -168°) -> left hairpin
+// apex (heading toward camera, -90°) -> wide foreground bay sweep (0° side profile) ->
+// right foreground curve (+42° rear-3/4) -> right hairpin apex (+90° rear) -> upper cliff
+// curve receding back-left into sunset horizon (+160°).
 const ROAD_WAYPOINTS = [
-  { u: 0.0, x: 0.088, y: 0.674, scale: 0.28, yawDeg: -46, slopeDeg: -7 },
-  { u: 0.14, x: 0.155, y: 0.728, scale: 0.48, yawDeg: -28, slopeDeg: -5.5 },
-  { u: 0.3, x: 0.295, y: 0.768, scale: 0.68, yawDeg: -10, slopeDeg: -2 },
-  { u: 0.48, x: 0.49, y: 0.782, scale: 0.78, yawDeg: 6, slopeDeg: 0 },
-  { u: 0.66, x: 0.695, y: 0.758, scale: 0.88, yawDeg: 24, slopeDeg: 4 },
-  { u: 0.82, x: 0.865, y: 0.698, scale: 0.96, yawDeg: 44, slopeDeg: 7 },
-  { u: 0.92, x: 0.952, y: 0.642, scale: 0.62, yawDeg: 62, slopeDeg: 8.5 },
-  { u: 1.0, x: 0.986, y: 0.602, scale: 0.28, yawDeg: 76, slopeDeg: 9 },
+  { u: 0.0, x: 0.215, y: 0.62, scale: 0.24, yawDeg: -168, slopeDeg: 0 },
+  { u: 0.08, x: 0.132, y: 0.642, scale: 0.34, yawDeg: -138, slopeDeg: -3 },
+  { u: 0.16, x: 0.086, y: 0.692, scale: 0.48, yawDeg: -90, slopeDeg: -5 },
+  { u: 0.25, x: 0.145, y: 0.752, scale: 0.64, yawDeg: -38, slopeDeg: -5 },
+  { u: 0.38, x: 0.285, y: 0.794, scale: 0.78, yawDeg: -12, slopeDeg: -1.5 },
+  { u: 0.52, x: 0.505, y: 0.808, scale: 0.86, yawDeg: 0, slopeDeg: 0 },
+  { u: 0.66, x: 0.72, y: 0.788, scale: 0.92, yawDeg: 16, slopeDeg: 2.5 },
+  { u: 0.78, x: 0.875, y: 0.73, scale: 0.96, yawDeg: 42, slopeDeg: 6 },
+  { u: 0.87, x: 0.968, y: 0.65, scale: 0.68, yawDeg: 88, slopeDeg: 6 },
+  { u: 0.94, x: 0.942, y: 0.602, scale: 0.4, yawDeg: 135, slopeDeg: 3.5 },
+  { u: 1.0, x: 0.858, y: 0.58, scale: 0.2, yawDeg: 162, slopeDeg: 1.5 },
 ];
 
-const CAR_DRIVE_BASE_SEC = 12.8;
-const CAR_PAUSE_BASE_SEC = 1.0;
+const CAR_DRIVE_BASE_SEC = 15.2;
+const CAR_PAUSE_BASE_SEC = 0.9;
 
 export const DEFAULT_CONFIG = Object.freeze({
   cellStep: 6,          // Horizontal grid cell size in CSS px
@@ -63,24 +69,39 @@ function clampByte(v) {
   return v < 0 ? 0 : v > 255 ? 255 : v | 0;
 }
 
+function catmullRom(p0, p1, p2, p3, t) {
+  const t2 = t * t;
+  const t3 = t2 * t;
+  return (
+    0.5 *
+    (2 * p1 +
+      (-p0 + p2) * t +
+      (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
+      (-p0 + 3 * p1 - 3 * p2 + p3) * t3)
+  );
+}
+
 function sampleRoadPose(u) {
   const clamped = Math.max(0, Math.min(1, u));
-  for (let i = 0; i < ROAD_WAYPOINTS.length - 1; i++) {
-    const a = ROAD_WAYPOINTS[i];
-    const b = ROAD_WAYPOINTS[i + 1];
-    if (clamped >= a.u && clamped <= b.u) {
-      const span = Math.max(0.0001, b.u - a.u);
-      const local = (clamped - a.u) / span;
-      const s = local * local * (3 - 2 * local);
+  const lastIdx = ROAD_WAYPOINTS.length - 1;
+  for (let i = 0; i < lastIdx; i++) {
+    const p1 = ROAD_WAYPOINTS[i];
+    const p2 = ROAD_WAYPOINTS[i + 1];
+    if (clamped >= p1.u && clamped <= p2.u) {
+      const p0 = ROAD_WAYPOINTS[Math.max(0, i - 1)];
+      const p3 = ROAD_WAYPOINTS[Math.min(lastIdx, i + 2)];
+      const span = Math.max(0.0001, p2.u - p1.u);
+      const t = (clamped - p1.u) / span;
 
-      const x = a.x + (b.x - a.x) * local;
-      const y = a.y + (b.y - a.y) * s;
-      const scale = a.scale + (b.scale - a.scale) * local;
-      const yawDeg = a.yawDeg + (b.yawDeg - a.yawDeg) * s;
-      const slopeDeg = a.slopeDeg + (b.slopeDeg - a.slopeDeg) * s;
+      // C1-continuous Catmull-Rom spline for silky hairpin turns with zero hard corners
+      const x = catmullRom(p0.x, p1.x, p2.x, p3.x, t);
+      const y = catmullRom(p0.y, p1.y, p2.y, p3.y, t);
+      const scale = Math.max(0.18, catmullRom(p0.scale, p1.scale, p2.scale, p3.scale, t));
+      const yawDeg = catmullRom(p0.yawDeg, p1.yawDeg, p2.yawDeg, p3.yawDeg, t);
+      const slopeDeg = catmullRom(p0.slopeDeg, p1.slopeDeg, p2.slopeDeg, p3.slopeDeg, t);
 
-      const fadeIn = smoothstep(0.0, 0.085, clamped);
-      const fadeOut = 1 - smoothstep(0.89, 1.0, clamped);
+      const fadeIn = smoothstep(0.0, 0.065, clamped);
+      const fadeOut = 1 - smoothstep(0.92, 1.0, clamped);
       return {
         x,
         y,
@@ -91,7 +112,7 @@ function sampleRoadPose(u) {
       };
     }
   }
-  const last = ROAD_WAYPOINTS[ROAD_WAYPOINTS.length - 1];
+  const last = ROAD_WAYPOINTS[lastIdx];
   return {
     x: last.x,
     y: last.y,
@@ -574,11 +595,11 @@ export function mountTerminalWorld(container, interactionRoot) {
             y1: carBoxY0 + carBoxH,
           };
 
-          // Expand AABB for headlight glow (ahead on left) + taillight reflection/dust (behind on right)
-          carMinC = Math.max(0, Math.floor((carBoxX0 - carPxW * 0.34) / cellW));
-          carMaxC = Math.min(cols - 1, Math.ceil((carBoxX0 + carPxW * 1.38) / cellW));
-          carMinR = Math.max(0, Math.floor((carBoxY0 - carPxH * 0.12) / cellH));
-          carMaxR = Math.min(rows - 1, Math.ceil((carBoxY0 + carPxH * 1.36) / cellH));
+          // Expand AABB symmetrically so headlight cones & taillight glows render cleanly at every 360-deg hairpin angle
+          carMinC = Math.max(0, Math.floor((carBoxX0 - carPxW * 0.42) / cellW));
+          carMaxC = Math.min(cols - 1, Math.ceil((carBoxX0 + carPxW * 1.42) / cellW));
+          carMinR = Math.max(0, Math.floor((carBoxY0 - carPxH * 0.16) / cellH));
+          carMaxR = Math.min(rows - 1, Math.ceil((carBoxY0 + carPxH * 1.44) / cellH));
         }
       }
     }
@@ -729,12 +750,16 @@ export function mountTerminalWorld(container, interactionRoot) {
             }
           }
 
-          // B) Soft Front Headlight Beam Cone when coming from left (yaw < 0.2 rad)
-          if (!hitCar && carYawRad < 0.2 && nx >= 0.72 && nx <= 1.36 && ny >= 0.52 && ny <= 0.98) {
-            const headVis = smoothstep(0.2, -0.35, carYawRad);
-            const dxH = (nx - 0.84) / 0.52;
-            const dyH = (ny - 0.76) / 0.22;
-            const beam = Math.max(0, 1 - (dxH * dxH * 0.9 + dyH * dyH * 1.6)) * headVis * 0.42 * carFade;
+          // B) 360-deg Perspective Headlight Beam Cone (projects ahead of nose as car rounds left hairpin!)
+          if (!hitCar && carYawRad < 0.35) {
+            const headVis = smoothstep(0.35, -0.3, carYawRad);
+            const fwdX = Math.cos(carYawRad);
+            const fwdY = -Math.sin(carYawRad); // +1 downward toward viewer at yaw=-90°
+            const cxH = 0.5 + fwdX * 0.44;
+            const cyH = 0.78 + fwdY * 0.24;
+            const dxH = (nx - cxH) / 0.46;
+            const dyH = (ny - cyH) / 0.26;
+            const beam = Math.max(0, 1 - (dxH * dxH + dyH * dyH * 1.4)) * headVis * 0.42 * carFade;
             if (beam > 0.08) {
               hitCar = true;
               cAlpha = beam;
@@ -745,13 +770,17 @@ export function mountTerminalWorld(container, interactionRoot) {
             }
           }
 
-          // C) Soft Taillight Asphalt Reflection & Subtle Tire Dust when banking right (yaw > -0.15 rad)
-          if (!hitCar && carYawRad > -0.15 && nx >= -0.22 && nx <= 0.78 && ny >= 0.78 && ny <= 1.28) {
-            const tailVis = smoothstep(-0.15, 0.4, carYawRad);
-            const dxR = (nx - 0.25) / 0.42;
-            const dyR = (ny - 0.98) / 0.28;
-            const streak = Math.exp(-(dxR * dxR * 1.5 + dyR * dyR * 2.4));
-            const glow = streak * (0.76 + 0.24 * Math.sin(ny * 20 - t * 6.5)) * 0.48 * tailVis * carFade;
+          // C) 360-deg Crimson Taillight Asphalt Reflection (projects behind rear bumper on right bend & upper cliff!)
+          if (!hitCar && carYawRad > -0.15) {
+            const tailVis = smoothstep(-0.15, 0.35, carYawRad);
+            const backX = -Math.cos(carYawRad);
+            const backY = Math.sin(carYawRad);
+            const cxR = 0.5 + backX * 0.34;
+            const cyR = 0.94 + backY * 0.16;
+            const dxR = (nx - cxR) / 0.44;
+            const dyR = (ny - cyR) / 0.28;
+            const streak = Math.exp(-(dxR * dxR * 1.4 + dyR * dyR * 2.2));
+            const glow = streak * (0.76 + 0.24 * Math.sin(ny * 20 - t * 6.5)) * 0.5 * tailVis * carFade;
             if (glow > 0.08) {
               hitCar = true;
               cAlpha = glow;
@@ -957,7 +986,7 @@ export function mountTerminalWorld(container, interactionRoot) {
     sampleSourceArtwork();
     drawFrame(elapsed);
   };
-  sourceImg.src = './assets/hero-ascii-coast.jpg?v=20261231d';
+  sourceImg.src = './assets/hero-ascii-coast.jpg?v=20261231e';
 
   const resizeObserver = new ResizeObserver(() => resize());
   resizeObserver.observe(container);

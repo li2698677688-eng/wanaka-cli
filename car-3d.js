@@ -51,7 +51,7 @@ function addPrism(faces, b, t, colors, emissive = 0) {
   addQuad(faces, b[2], b[3], t[3], t[2], cRear, emissive);
 }
 
-function buildWheelFaces(faces, cx, cy, cz, radius, width, sideSign, spinRad) {
+function buildWheelFaces(faces, cx, cy, cz, radius, width, sideSign, spinRad, yawRad) {
   const segs = 10;
   const halfW = width * 0.5;
   const zInner = cz - sideSign * halfW;
@@ -73,7 +73,9 @@ function buildWheelFaces(faces, cx, cy, cz, radius, width, sideSign, spinRad) {
     rimRing.push(v3(cx + ca * radius * 0.6, cy + sa * radius * 0.6, zOuter + sideSign * 0.015));
   }
 
-  const wheelBias = sideSign > 0 ? 1.1 : -0.05;
+  // Dynamically determine which side of the car is facing away from the viewer across full 360-deg yaw
+  const sideFacingAway = sideSign * Math.cos(yawRad);
+  const wheelBias = sideFacingAway > 0.15 ? 1.15 : -0.05;
   // Tread quads (radially outward normal)
   for (let i = 0; i < segs; i++) {
     const n = (i + 1) % segs;
@@ -98,7 +100,7 @@ function buildWheelFaces(faces, cx, cy, cz, radius, width, sideSign, spinRad) {
   }
 }
 
-function buildRetroCoupeMesh(spinRad) {
+function buildRetroCoupeMesh(spinRad, yawRad) {
   const faces = [];
 
   // Signature Wanaka lime-green coupe palette
@@ -273,11 +275,11 @@ function buildRetroCoupeMesh(spinRad) {
     -0.85
   );
 
-  // 9. Four 3D Rotating Alloy Wheels
-  buildWheelFaces(faces, 1.34, 0.38, -0.86, 0.38, 0.32, -1, spinRad);
-  buildWheelFaces(faces, -1.32, 0.38, -0.86, 0.38, 0.34, -1, spinRad);
-  buildWheelFaces(faces, 1.34, 0.38, 0.86, 0.38, 0.32, 1, spinRad);
-  buildWheelFaces(faces, -1.32, 0.38, 0.86, 0.38, 0.34, 1, spinRad);
+  // 9. Four 3D Rotating Alloy Wheels (depth bias adapts automatically across full 360-deg hairpin loop)
+  buildWheelFaces(faces, 1.34, 0.38, -0.86, 0.38, 0.32, -1, spinRad, yawRad);
+  buildWheelFaces(faces, -1.32, 0.38, -0.86, 0.38, 0.34, -1, spinRad, yawRad);
+  buildWheelFaces(faces, 1.34, 0.38, 0.86, 0.38, 0.32, 1, spinRad, yawRad);
+  buildWheelFaces(faces, -1.32, 0.38, 0.86, 0.38, 0.34, 1, spinRad, yawRad);
 
   return faces;
 }
@@ -288,7 +290,7 @@ function buildRetroCoupeMesh(spinRad) {
 export function renderCar3D(ctx, w, h, yawRad, slopeRad, spinRad) {
   ctx.clearRect(0, 0, w, h);
 
-  const faces = buildRetroCoupeMesh(spinRad);
+  const faces = buildRetroCoupeMesh(spinRad, yawRad);
   const cy = Math.cos(yawRad);
   const sy = Math.sin(yawRad);
   const cp = Math.cos(slopeRad);
