@@ -16,7 +16,7 @@
  *  6. Live real-time tuning API (getConfig / setConfig / resetConfig) for the slider panel
  */
 
-import { renderCar3D } from './car-3d.js?v=20261231c';
+import { renderCar3D } from './car-3d.js?v=20261231d';
 
 const ASCII_CHARS = [' ', '.', '·', ':', '-', '=', '+', '*', 'x', '#', '%', '@'];
 const AMBIENT_CHARS = [1, 2, 3, 4]; // '.', '·', ':', '-'
@@ -39,18 +39,18 @@ const CAR_DRIVE_BASE_SEC = 12.8;
 const CAR_PAUSE_BASE_SEC = 1.0;
 
 export const DEFAULT_CONFIG = Object.freeze({
-  cellStep: 5,          // Horizontal grid cell size in CSS px (4..12)
-  glyphScale: 0.84,     // Character stroke scale relative to cell height (0.55..1.25)
-  offsetY: -0.05,       // Vertical artwork offset (-0.20..+0.20; negative = higher up)
-  ambientOpacity: 0.11, // Subtle ASCII grain opacity in empty black sky (0..0.35)
-  ambientDensity: 0.48, // Coverage density of subtle ambient ASCII grain (0.10..1.0)
-  centerMist: 0.66,     // Soft Gaussian fade/mist across the center road & car (0..0.92)
-  splitFeather: 0.48,   // Width of smooth B&W -> Color gradient transition (0.10..0.75)
-  carSpeed: 0.9,        // Driving speed multiplier (0.25..2.0)
-  carScale: 1.0,        // Car size multiplier (0.6..1.5)
-  rippleOpacity: 0.28,  // Soft translucent ripple strength (0.05..0.80)
-  rippleWidth: 74,      // Single water-ripple ring thickness in px (24..140)
-  rippleSpeed: 310,     // Radial ripple expansion speed in px/s (150..600)
+  cellStep: 6,          // Horizontal grid cell size in CSS px
+  glyphScale: 0.55,     // Fine pinpoint ASCII glyph scale
+  offsetY: -0.05,       // Elevated hero vertical framing
+  ambientOpacity: 0.29, // Full-field pinpoint ambient ASCII grain opacity
+  ambientDensity: 1,    // Full coverage subtle ASCII grid in dark sky
+  centerMist: 0.74,     // Soft Gaussian atmospheric fade across center bay
+  splitFeather: 0.2,    // Smooth B&W -> Color gradient width
+  carSpeed: 1.4,        // Crisp 3D coupe cruising speed
+  carScale: 1.15,       // Punchy 3D coupe scale
+  rippleOpacity: 0.75,  // Tactile single-ring ripple strength
+  rippleWidth: 40,      // Crisp single water-ripple ring thickness in px
+  rippleSpeed: 310,     // Radial ripple expansion speed in px/s
 });
 
 function smoothstep(edge0, edge1, x) {
@@ -454,7 +454,7 @@ export function mountTerminalWorld(container, interactionRoot) {
     if (!(target instanceof Element)) return false;
     return Boolean(
       target.closest(
-        'button, a, input, select, textarea, label, pre, [role="tab"], .tab-list, .copy-block, .upload-pill-bar, .upload-checking-bar, .upload-ready-card, .upload-error-card, .link-pill-bar, .lang-switcher, .system-tabs, .ascii-tuner'
+        'button, a, input, select, textarea, label, pre, [role="tab"], .tab-list, .copy-block, .upload-pill-bar, .upload-checking-bar, .upload-ready-card, .upload-error-card, .link-pill-bar, .lang-switcher, .system-tabs'
       )
     );
   }
@@ -957,7 +957,7 @@ export function mountTerminalWorld(container, interactionRoot) {
     sampleSourceArtwork();
     drawFrame(elapsed);
   };
-  sourceImg.src = './assets/hero-ascii-coast.jpg?v=20261231c';
+  sourceImg.src = './assets/hero-ascii-coast.jpg?v=20261231d';
 
   const resizeObserver = new ResizeObserver(() => resize());
   resizeObserver.observe(container);

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Pixelify+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261231c" />
+  <link rel="stylesheet" href="./styles.css?v=20261231d" />
 </head>
 <body>
   <div class="cli-page" id="top">
@@ -924,105 +924,6 @@
     </div>
   </div>
 
-  <!-- ==================== Floating Real-Time ASCII Background Tuning Panel ==================== -->
-  <aside id="ascii-tuner" class="ascii-tuner" aria-label="ASCII 背景实时调试面板">
-    <button id="tuner-pill-toggle" class="tuner-pill-toggle" type="button" hidden aria-expanded="false" aria-controls="tuner-card">
-      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <line x1="21" x2="14" y1="4" y2="4" /><line x1="10" x2="3" y1="4" y2="4" />
-        <line x1="21" x2="12" y1="12" y2="12" /><line x1="8" x2="3" y1="12" y2="12" />
-        <line x1="21" x2="16" y1="20" y2="20" /><line x1="12" x2="3" y1="20" y2="20" />
-        <line x1="14" x2="14" y1="2" y2="6" /><line x1="8" x2="8" y1="10" y2="14" /><line x1="16" x2="16" y1="18" y2="22" />
-      </svg>
-      <span>ASCII 调试</span>
-    </button>
-
-    <div id="tuner-card" class="tuner-card">
-      <div class="tuner-head">
-        <div class="tuner-head-title">
-          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <line x1="21" x2="14" y1="4" y2="4" /><line x1="10" x2="3" y1="4" y2="4" />
-            <line x1="21" x2="12" y1="12" y2="12" /><line x1="8" x2="3" y1="12" y2="12" />
-            <line x1="21" x2="16" y1="20" y2="20" /><line x1="12" x2="3" y1="20" y2="20" />
-            <line x1="14" x2="14" y1="2" y2="6" /><line x1="8" x2="8" y1="10" y2="14" /><line x1="16" x2="16" y1="18" y2="22" />
-          </svg>
-          <strong>ASCII 效果实时调试</strong>
-        </div>
-        <button id="tuner-collapse-btn" class="tuner-collapse-btn" type="button" aria-label="收起调试面板">收起</button>
-      </div>
-
-      <div class="tuner-body">
-        <div class="tuner-group">
-          <p class="tuner-group-title">ASCII 网格与位置</p>
-          <label class="tuner-row">
-            <span class="tuner-row-top"><span>网格疏密</span><output data-tuner-out="cellStep">5.0 px</output></span>
-            <input type="range" data-tuner-key="cellStep" min="4" max="11" step="0.5" value="5" />
-          </label>
-          <label class="tuner-row">
-            <span class="tuner-row-top"><span>字符大小</span><output data-tuner-out="glyphScale">0.84×</output></span>
-            <input type="range" data-tuner-key="glyphScale" min="0.55" max="1.25" step="0.02" value="0.84" />
-          </label>
-          <label class="tuner-row">
-            <span class="tuner-row-top"><span>背景上下偏移</span><output data-tuner-out="offsetY">-5%</output></span>
-            <input type="range" data-tuner-key="offsetY" min="-0.2" max="0.16" step="0.01" value="-0.05" />
-          </label>
-        </div>
-
-        <div class="tuner-group">
-          <p class="tuner-group-title">空白区微弱纹理</p>
-          <label class="tuner-row">
-            <span class="tuner-row-top"><span>纹理强度</span><output data-tuner-out="ambientOpacity">11%</output></span>
-            <input type="range" data-tuner-key="ambientOpacity" min="0" max="0.35" step="0.01" value="0.11" />
-          </label>
-          <label class="tuner-row">
-            <span class="tuner-row-top"><span>纹理密度</span><output data-tuner-out="ambientDensity">48%</output></span>
-            <input type="range" data-tuner-key="ambientDensity" min="0.1" max="1" step="0.05" value="0.48" />
-          </label>
-        </div>
-
-        <div class="tuner-group">
-          <p class="tuner-group-title">中间过渡与 3D 小车</p>
-          <label class="tuner-row">
-            <span class="tuner-row-top"><span>中间虚化柔和度</span><output data-tuner-out="centerMist">66%</output></span>
-            <input type="range" data-tuner-key="centerMist" min="0" max="0.92" step="0.02" value="0.66" />
-          </label>
-          <label class="tuner-row">
-            <span class="tuner-row-top"><span>黑白→彩色过渡宽</span><output data-tuner-out="splitFeather">48%</output></span>
-            <input type="range" data-tuner-key="splitFeather" min="0.1" max="0.75" step="0.02" value="0.48" />
-          </label>
-          <label class="tuner-row">
-            <span class="tuner-row-top"><span>小车行驶速度</span><output data-tuner-out="carSpeed">0.90×</output></span>
-            <input type="range" data-tuner-key="carSpeed" min="0.25" max="2" step="0.05" value="0.9" />
-          </label>
-          <label class="tuner-row">
-            <span class="tuner-row-top"><span>小车尺寸</span><output data-tuner-out="carScale">1.00×</output></span>
-            <input type="range" data-tuner-key="carScale" min="0.6" max="1.45" step="0.05" value="1" />
-          </label>
-        </div>
-
-        <div class="tuner-group">
-          <p class="tuner-group-title">点击水波纹（仅 ASCII 区域触发）</p>
-          <label class="tuner-row">
-            <span class="tuner-row-top"><span>涟漪透明度</span><output data-tuner-out="rippleOpacity">28%</output></span>
-            <input type="range" data-tuner-key="rippleOpacity" min="0.05" max="0.75" step="0.02" value="0.28" />
-          </label>
-          <label class="tuner-row">
-            <span class="tuner-row-top"><span>涟漪环宽</span><output data-tuner-out="rippleWidth">74 px</output></span>
-            <input type="range" data-tuner-key="rippleWidth" min="24" max="140" step="2" value="74" />
-          </label>
-          <label class="tuner-row">
-            <span class="tuner-row-top"><span>扩散速度</span><output data-tuner-out="rippleSpeed">310 px/s</output></span>
-            <input type="range" data-tuner-key="rippleSpeed" min="150" max="550" step="10" value="310" />
-          </label>
-        </div>
-      </div>
-
-      <div class="tuner-foot">
-        <button id="tuner-reset-btn" class="tuner-btn tuner-btn-ghost" type="button">恢复默认</button>
-        <button id="tuner-copy-btn" class="tuner-btn tuner-btn-primary" type="button">复制参数</button>
-      </div>
-    </div>
-  </aside>
-
-  <script type="module" src="./app.js?v=20261231c"></script>
+  <script type="module" src="./app.js?v=20261231d"></script>
 </body>
 </html>
